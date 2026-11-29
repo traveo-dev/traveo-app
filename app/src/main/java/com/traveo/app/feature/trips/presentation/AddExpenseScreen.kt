@@ -254,34 +254,35 @@ fun AddExpenseScreen(
                         modifier = Modifier.fillMaxWidth(),
                         contentAlignment = Alignment.Center
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Text(
-                                text = selectedCurrency.symbol,
-                                style = MaterialTheme.typography.titleLarge.copy(
-                                    fontSize = 28.sp,
-                                    fontWeight = FontWeight.W500
-                                ),
-                                color = MaterialTheme.colorScheme.outline
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            BasicTextField(
-                                value = amountText,
-                                onValueChange = { amountText = filterDecimalInput(it) },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                textStyle = MaterialTheme.typography.headlineLarge.copy(
-                                    fontSize = 44.sp,
-                                    lineHeight = 44.sp,
-                                    fontWeight = FontWeight.W500,
-                                    color = MaterialTheme.colorScheme.onBackground,
-                                    textAlign = TextAlign.Center
-                                ),
-                                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                                modifier = Modifier.wrapContentWidth(),
-                                decorationBox = { innerTextField ->
+                        BasicTextField(
+                            value = amountText,
+                            onValueChange = { amountText = filterDecimalInput(it) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            textStyle = MaterialTheme.typography.headlineLarge.copy(
+                                fontSize = 44.sp,
+                                lineHeight = 44.sp,
+                                fontWeight = FontWeight.W500,
+                                color = MaterialTheme.colorScheme.onBackground,
+                                textAlign = TextAlign.Center
+                            ),
+                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                            modifier = Modifier.wrapContentWidth(),
+                            decorationBox = { innerTextField ->
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center,
+                                    modifier = Modifier.wrapContentWidth()
+                                ) {
+                                    Text(
+                                        text = selectedCurrency.symbol,
+                                        style = MaterialTheme.typography.titleLarge.copy(
+                                            fontSize = 28.sp,
+                                            fontWeight = FontWeight.W500
+                                        ),
+                                        color = MaterialTheme.colorScheme.outline
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
                                     Box(
                                         contentAlignment = Alignment.Center,
                                         modifier = Modifier.wrapContentWidth()
@@ -300,8 +301,8 @@ fun AddExpenseScreen(
                                         innerTextField()
                                     }
                                 }
-                            )
-                        }
+                            }
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
