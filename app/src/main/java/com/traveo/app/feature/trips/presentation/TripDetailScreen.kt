@@ -36,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -91,9 +92,9 @@ fun TripDetailScreen(
     onAddEventClick: () -> Unit = {},
     onEventClick: () -> Unit = {}
 ) {
-    var selectedTab by remember { mutableIntStateOf(0) }
-    var selectedDayIndex by remember { mutableIntStateOf(0) }
-    var selectedBudgetFilterIndex by remember { mutableIntStateOf(0) }
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var selectedDayIndex by rememberSaveable { mutableIntStateOf(0) }
+    var selectedBudgetFilterIndex by rememberSaveable { mutableIntStateOf(0) }
     var showAddEventSheet by remember { mutableStateOf(false) }
 
     val scrollState = rememberScrollState()

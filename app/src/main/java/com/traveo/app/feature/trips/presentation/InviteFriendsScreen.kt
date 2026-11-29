@@ -1,6 +1,21 @@
 package com.traveo.app.feature.trips.presentation
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -21,29 +36,42 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Popup
 import com.traveo.app.R
-import com.traveo.app.core.designsystem.shimmer.ShimmerDefaults
 import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
-import com.traveo.app.core.designsystem.shimmer.shimmerPlaceholder
+import com.traveo.app.core.designsystem.theme.SuccessGreen
 import com.traveo.app.core.designsystem.theme.TraveoTheme
+import kotlinx.coroutines.delay
 
 private data class InviteContact(
     val name: String,
@@ -70,6 +98,15 @@ private val InviteContacts = listOf(
     InviteContact("Maks Ivanov", "maks.i@gmail.com", initials = "MI")
 )
 
+private val ExtraPhoneContacts = listOf(
+    InviteContact("Anna Kowalska", "anna.k@gmail.com", initials = "AK"),
+    InviteContact("Taras Shevchenko", "taras.s@gmail.com", initials = "TS"),
+    InviteContact("Elena Nowak", "elena.n@gmail.com", initials = "EN")
+)
+
+private const val InviteUrl = "https://traveo.app/j/PL-4821"
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun InviteFriendsScreen(
     isLoading: Boolean? = null,
@@ -77,7 +114,35 @@ fun InviteFriendsScreen(
     onBackClick: () -> Unit = {},
     onDoneClick: () -> Unit = {}
 ) {
+    val context = LocalContext.current
+    val density = LocalDensity.current
     val invitedEmails = remember { mutableStateListOf("kate.m@gmail.com", "denys.k@gmail.com") }
+    var isCopied by remember { mutableStateOf(false) }
+    var showQrSheet by remember { mutableStateOf(false) }
+    var showContactsSheet by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isCopied) {
+        if (isCopied) {
+            delay(1800L)
+            isCopied = false
+        }
+    }
+
+    fun copyInviteLink() {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        clipboard?.setPrimaryClip(ClipData.newPlainText("Trip invite link", InviteUrl))
+        isCopied = true
+    }
+
+    fun shareInviteLink() {
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, "Join my Poland Road Trip on Traveo: $InviteUrl")
+        }
+        runCatching {
+            context.startActivity(Intent.createChooser(intent, "Share trip invite"))
+        }
+    }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -187,18 +252,74 @@ fun InviteFriendsScreen(
 
                         Spacer(modifier = Modifier.width(12.dp))
 
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(MaterialTheme.colorScheme.primary)
-                                .clickable { }
-                                .padding(horizontal = 14.dp, vertical = 8.dp)
-                        ) {
-                            Text(
-                                text = "Copy",
-                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
-                                color = Color.White
+                        Box {
+                            val copyBg by animateColorAsState(
+                                targetValue = if (isCopied) SuccessGreen else MaterialTheme.colorScheme.primary,
+                                label = "copy_bg"
                             )
+
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .background(copyBg)
+                                    .clickable { copyInviteLink() }
+                                    .padding(horizontal = 14.dp, vertical = 8.dp)
+                            ) {
+                                AnimatedContent(
+                                    targetState = isCopied,
+                                    transitionSpec = {
+                                        (fadeIn() + scaleIn(initialScale = 0.92f)) togetherWith
+                                            (fadeOut() + scaleOut(targetScale = 0.92f))
+                                    },
+                                    label = "copy_label"
+                                ) { copied ->
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        if (copied) {
+                                            Icon(
+                                                painter = painterResource(id = R.drawable.ic_check),
+                                                contentDescription = null,
+                                                tint = Color.White,
+                                                modifier = Modifier.size(12.dp)
+                                            )
+                                        }
+                                        Text(
+                                            text = if (copied) "Copied" else "Copy",
+                                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                                            color = Color.White
+                                        )
+                                    }
+                                }
+                            }
+
+                            if (isCopied) {
+                                Popup(
+                                    alignment = Alignment.TopCenter,
+                                    offset = IntOffset(0, -with(density) { 40.dp.roundToPx() })
+                                ) {
+                                    androidx.compose.animation.AnimatedVisibility(
+                                        visible = true,
+                                        enter = fadeIn() + slideInVertically { it / 2 },
+                                        exit = fadeOut() + slideOutVertically { it / 2 }
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(50))
+                                                .background(MaterialTheme.colorScheme.onBackground)
+                                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                                        ) {
+                                            Text(
+                                                text = "Link copied",
+                                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.sp),
+                                                color = Color.White,
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
 
@@ -213,7 +334,13 @@ fun InviteFriendsScreen(
                                     .height(72.dp)
                                     .clip(RoundedCornerShape(20.dp))
                                     .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.06f))
-                                    .clickable { },
+                                    .clickable {
+                                        when (action.label) {
+                                            "Share" -> shareInviteLink()
+                                            "QR code" -> showQrSheet = true
+                                            "Contacts" -> showContactsSheet = true
+                                        }
+                                    },
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
                             ) {
@@ -286,6 +413,163 @@ fun InviteFriendsScreen(
                     style = MaterialTheme.typography.bodyLarge,
                     color = Color.White
                 )
+            }
+        }
+    }
+
+    if (showQrSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showQrSheet = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 24.dp, vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Text(
+                    text = "Scan to join trip",
+                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+
+                Text(
+                    text = "Poland Road Trip · traveo.app/j/PL-4821",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                    color = MaterialTheme.colorScheme.outline
+                )
+
+                Box(
+                    modifier = Modifier
+                        .size(200.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .padding(20.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    InviteQrGraphic(
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.primary)
+                        .clickable {
+                            copyInviteLink()
+                            showQrSheet = false
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Copy invite link",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White
+                    )
+                }
+            }
+        }
+    }
+
+    if (showContactsSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showContactsSheet = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "Phone contacts",
+                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                ) {
+                    ExtraPhoneContacts.forEachIndexed { index, contact ->
+                        val isInvited = contact.email in invitedEmails
+                        ContactRow(
+                            contact = contact,
+                            isInvited = isInvited,
+                            onInviteClick = {
+                                if (isInvited) invitedEmails.remove(contact.email)
+                                else invitedEmails.add(contact.email)
+                            }
+                        )
+                        if (index != ExtraPhoneContacts.lastIndex) {
+                            HorizontalDivider(
+                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.06f)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InviteQrGraphic(
+    color: Color,
+    modifier: Modifier = Modifier
+) {
+    Canvas(modifier = modifier) {
+        val grid = 15
+        val cell = size.minDimension / grid
+
+        fun drawFinder(gx: Int, gy: Int) {
+            drawRect(
+                color = color,
+                topLeft = Offset(gx * cell, gy * cell),
+                size = Size(cell * 5, cell * 5)
+            )
+            drawRect(
+                color = Color.White,
+                topLeft = Offset((gx + 1) * cell, (gy + 1) * cell),
+                size = Size(cell * 3, cell * 3)
+            )
+            drawRect(
+                color = color,
+                topLeft = Offset((gx + 2) * cell, (gy + 2) * cell),
+                size = Size(cell, cell)
+            )
+        }
+
+        drawFinder(0, 0)
+        drawFinder(grid - 5, 0)
+        drawFinder(0, grid - 5)
+
+        for (y in 0 until grid) {
+            for (x in 0 until grid) {
+                val inFinder = (x < 6 && y < 6) || (x >= grid - 6 && y < 6) || (x < 6 && y >= grid - 6)
+                if (!inFinder && ((x * 7 + y * 13 + x * y) % 3 == 0)) {
+                    drawRect(
+                        color = color,
+                        topLeft = Offset(x * cell, y * cell),
+                        size = Size(cell * 0.88f, cell * 0.88f)
+                    )
+                }
             }
         }
     }

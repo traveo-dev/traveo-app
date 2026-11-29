@@ -3,6 +3,7 @@ package com.traveo.app.feature.trips.presentation
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -30,19 +33,31 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import com.traveo.app.R
 import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
 import com.traveo.app.core.designsystem.theme.TraveoTheme
@@ -69,6 +84,18 @@ fun CreateTripCitiesScreen(
     onContinueClick: () -> Unit = {}
 ) {
     var searchCity by remember { mutableStateOf("") }
+    val cities = remember { mutableStateListOf(*SelectedCities.toTypedArray()) }
+    var draggedCityName by remember { mutableStateOf<String?>(null) }
+    var dragOffsetY by remember { mutableFloatStateOf(0f) }
+    var rowHeightPx by remember { mutableIntStateOf(0) }
+    val haptic = LocalHapticFeedback.current
+
+    fun addCity(name: String) {
+        val trimmed = name.trim()
+        if (trimmed.isNotEmpty() && cities.none { it.name.equals(trimmed, ignoreCase = true) }) {
+            cities.add(CityStop(trimmed, "Poland", "2 nights"))
+        }
+    }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -137,6 +164,13 @@ fun CreateTripCitiesScreen(
                         .clip(RoundedCornerShape(50))
                         .background(MaterialTheme.colorScheme.surface),
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(
+                        onDone = {
+                            addCity(searchCity)
+                            searchCity = ""
+                        }
+                    ),
                     textStyle = MaterialTheme.typography.bodyLarge.copy(
                         color = MaterialTheme.colorScheme.onBackground
                     ),
@@ -184,13 +218,74 @@ fun CreateTripCitiesScreen(
                         .clip(RoundedCornerShape(24.dp))
                         .background(MaterialTheme.colorScheme.surface)
                 ) {
-                    SelectedCities.forEachIndexed { index, city ->
-                        CityRow(number = index + 1, city = city)
+                    cities.forEachIndexed { index, city ->
+                        val isDragging = draggedCityName == city.name
+                        key(city.name) {
+                            Column(
+                                modifier = Modifier
+                                    .zIndex(if (isDragging) 1f else 0f)
+                                    .onSizeChanged { if (rowHeightPx == 0) rowHeightPx = it.height }
+                                    .graphicsLayer {
+                                        if (isDragging) {
+                                            translationY = dragOffsetY
+                                            scaleX = 1.02f
+                                            scaleY = 1.02f
+                                        }
+                                    }
+                                    .then(
+                                        if (isDragging) Modifier.shadow(
+                                            elevation = 8.dp,
+                                            shape = RoundedCornerShape(16.dp)
+                                        ) else Modifier
+                                    )
+                                    .background(MaterialTheme.colorScheme.surface)
+                            ) {
+                                CityRow(
+                                    number = index + 1,
+                                    city = city,
+                                    dragHandleModifier = Modifier.pointerInput(city.name) {
+                                        detectVerticalDragGestures(
+                                            onDragStart = {
+                                                draggedCityName = city.name
+                                                dragOffsetY = 0f
+                                            },
+                                            onVerticalDrag = { change, dragAmount ->
+                                                change.consume()
+                                                dragOffsetY += dragAmount
+                                                val currentIndex = cities.indexOfFirst { it.name == city.name }
+                                                val stepPx = rowHeightPx.takeIf { it > 0 }?.toFloat() ?: return@detectVerticalDragGestures
+                                                val threshold = stepPx * 0.55f
 
-                        if (index != SelectedCities.lastIndex) {
-                            HorizontalDivider(
-                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.06f)
-                            )
+                                                if (currentIndex in 0 until cities.lastIndex && dragOffsetY > threshold) {
+                                                    val item = cities.removeAt(currentIndex)
+                                                    cities.add(currentIndex + 1, item)
+                                                    dragOffsetY -= stepPx
+                                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                } else if (currentIndex > 0 && dragOffsetY < -threshold) {
+                                                    val item = cities.removeAt(currentIndex)
+                                                    cities.add(currentIndex - 1, item)
+                                                    dragOffsetY += stepPx
+                                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                }
+                                            },
+                                            onDragEnd = {
+                                                draggedCityName = null
+                                                dragOffsetY = 0f
+                                            },
+                                            onDragCancel = {
+                                                draggedCityName = null
+                                                dragOffsetY = 0f
+                                            }
+                                        )
+                                    }
+                                )
+
+                                if (index != cities.lastIndex && !isDragging) {
+                                    HorizontalDivider(
+                                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.06f)
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -207,25 +302,36 @@ fun CreateTripCitiesScreen(
 
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(PopularStops) { stop ->
+                            val isAdded = cities.any { it.name == stop }
                             Row(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(50))
-                                    .background(MaterialTheme.colorScheme.surface)
-                                    .clickable { }
+                                    .background(
+                                        if (isAdded) MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
+                                        else MaterialTheme.colorScheme.surface
+                                    )
+                                    .clickable {
+                                        if (isAdded) cities.removeAll { it.name == stop }
+                                        else addCity(stop)
+                                    }
                                     .padding(horizontal = 16.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
-                                    painter = painterResource(id = R.drawable.ic_add),
+                                    painter = painterResource(
+                                        id = if (isAdded) R.drawable.ic_check else R.drawable.ic_add
+                                    ),
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.outline,
+                                    tint = if (isAdded) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.outline,
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = stop,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.outline,
+                                    color = if (isAdded) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.outline,
                                     maxLines = 1
                                 )
                             }
@@ -243,7 +349,8 @@ fun CreateTripCitiesScreen(
 @Composable
 private fun CityRow(
     number: Int,
-    city: CityStop
+    city: CityStop,
+    dragHandleModifier: Modifier = Modifier
 ) {
     Row(
         modifier = Modifier
@@ -294,17 +401,17 @@ private fun CityRow(
             )
         }
 
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(modifier = Modifier.width(6.dp))
 
-        DragHandle()
+        DragHandle(modifier = dragHandleModifier)
     }
 }
 
 /** Three thin lines, drawn with boxes so no extra drawable is needed. */
 @Composable
-private fun DragHandle() {
+private fun DragHandle(modifier: Modifier = Modifier) {
     Column(
-        modifier = Modifier.size(20.dp),
+        modifier = modifier.size(32.dp),
         verticalArrangement = Arrangement.spacedBy(2.5.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

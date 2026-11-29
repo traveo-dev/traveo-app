@@ -7,6 +7,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -116,7 +124,28 @@ fun TraveoAppNavigation() {
         popBack()
     }
 
-    when (currentScreen) {
+    AnimatedContent(
+        targetState = currentScreen,
+        transitionSpec = {
+            when {
+                targetState == Screen.ADD_EXPENSE -> {
+                    (slideInVertically(
+                        animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing)
+                    ) { fullHeight -> fullHeight } + fadeIn(tween(220))) togetherWith
+                        fadeOut(tween(220))
+                }
+                initialState == Screen.ADD_EXPENSE -> {
+                    fadeIn(tween(220)) togetherWith
+                        (slideOutVertically(
+                            animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing)
+                        ) { fullHeight -> fullHeight } + fadeOut(tween(240)))
+                }
+                else -> fadeIn(tween(180)) togetherWith fadeOut(tween(180))
+            }
+        },
+        label = "traveo_screen_transition"
+    ) { screen ->
+        when (screen) {
         Screen.WELCOME -> {
             WelcomeScreen(
                 onSignInClick = { navigateTo(Screen.LOGIN_PHONE) },
@@ -374,5 +403,6 @@ fun TraveoAppNavigation() {
                 onSaveToTripClick = { popBack() }
             )
         }
+    }
     }
 }
