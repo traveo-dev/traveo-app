@@ -1,0 +1,74 @@
+name: Build & Publish Dev APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: dev-apk-release-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    name: Build Debug APK & Update Rolling Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Accept Android SDK licenses
+        run: |
+          if [ -x "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          fi
+
+      - name: Run unit tests & build APK
+        run: ./gradlew testDebugUnitTest assembleDebug
+
+      - name: Prepare APK asset
+        run: cp app/build/outputs/apk/debug/app-debug.apk traveo-dev.apk
+
+      - name: Replace rolling dev-latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Remove previous rolling release so the Releases tab only ever shows one entry
+          gh release delete dev-latest --yes 2>/dev/null || true
+
+          # Move the single dev-latest tag to the current main commit
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -f dev-latest "$GITHUB_SHA"
+          git push -f origin dev-latest
+
+          SHORT_SHA="${GITHUB_SHA::7}"
+          COMMIT_MSG=$(git log -1 --pretty=%s "$GITHUB_SHA")
+          BUILD_TIME=$(date -u +"%Y-%m-%d %H:%M UTC")
+
+          {
+            printf 'Automated development APK built from `main` (`%s`).\n\n' "$SHORT_SHA"
+            printf '**Latest commit:** %s\n' "$COMMIT_MSG"
+            printf '**Built at:** %s\n' "$BUILD_TIME"
+            printf '**Workflow run:** %s/%s/actions/runs/%s\n\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
+            printf '> Single rolling development release — every push to `main` replaces this APK with the latest build.\n'
+          } > release_notes.md
+
+          gh release create dev-latest traveo-dev.apk \
+            --latest \
+            --title "Traveo Dev Build (Latest)" \
+            --notes-file release_notes.md
