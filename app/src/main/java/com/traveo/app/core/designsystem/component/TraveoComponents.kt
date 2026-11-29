@@ -1,6 +1,15 @@
 package com.traveo.app.core.designsystem.component
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -23,18 +32,27 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.traveo.app.R
 import com.traveo.app.core.designsystem.shimmer.shimmer
+import kotlinx.coroutines.delay
 
 data class CategoryItem(
     val title: String,
@@ -106,21 +124,35 @@ fun CategoryChips(
     }
 }
 
+val DefaultSearchPlaceholders = listOf(
+    "Where are you going?",
+    "Beachfront villas in Uluwatu",
+    "Jungle retreats in Ubud",
+    "Private pool stays in Seminyak",
+    "Boutique resorts in Canggu"
+)
+
 /**
  * Same capsule as the Home screen.
  *  - Pass [onClick] for a tappable, non-editable bar (Home).
  *  - Leave [onClick] null and use [query]/[onQueryChange] for an editable bar (Search).
+ *  - Pass multiple [placeholders] (e.g. [DefaultSearchPlaceholders]) for a flip-up ticker animation.
  */
 @Composable
 fun TraveoSearchBar(
     modifier: Modifier = Modifier,
     location: String = "Bali",
     placeholder: String = "Where are you going?",
+    placeholders: List<String> = emptyList(),
     query: String = "",
     onQueryChange: (String) -> Unit = {},
     onLocationClick: (() -> Unit)? = null,
     onClick: (() -> Unit)? = null
 ) {
+    val activePlaceholders = remember(placeholder, placeholders) {
+        placeholders.ifEmpty { listOf(placeholder) }
+    }
+
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -174,14 +206,13 @@ fun TraveoSearchBar(
         )
 
         if (onClick != null) {
-            Text(
-                text = placeholder,
+            FlipUpPlaceholderText(
+                placeholders = activePlaceholders,
+                style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = 18.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.outline,
-                maxLines = 1
+                    .fillMaxHeight()
+                    .padding(start = 18.dp, end = 8.dp)
             )
         } else {
             BasicTextField(
@@ -199,15 +230,14 @@ fun TraveoSearchBar(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(start = 18.dp),
+                            .padding(start = 18.dp, end = 8.dp),
                         contentAlignment = Alignment.CenterStart
                     ) {
                         if (query.isEmpty()) {
-                            Text(
-                                text = placeholder,
+                            FlipUpPlaceholderText(
+                                placeholders = activePlaceholders,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.outline,
-                                maxLines = 1
+                                modifier = Modifier.fillMaxSize()
                             )
                         }
                         innerTextField()
@@ -224,5 +254,57 @@ fun TraveoSearchBar(
         )
 
         Spacer(modifier = Modifier.width(12.dp))
+    }
+}
+
+@Composable
+private fun FlipUpPlaceholderText(
+    placeholders: List<String>,
+    style: TextStyle,
+    modifier: Modifier = Modifier,
+    intervalMillis: Long = 2600L
+) {
+    val isInspection = LocalInspectionMode.current
+    var currentIndex by remember(placeholders) { mutableIntStateOf(0) }
+
+    LaunchedEffect(placeholders, isInspection) {
+        if (placeholders.size > 1 && !isInspection) {
+            while (true) {
+                delay(intervalMillis)
+                currentIndex = (currentIndex + 1) % placeholders.size
+            }
+        }
+    }
+
+    Box(
+        modifier = modifier.clipToBounds(),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        AnimatedContent(
+            targetState = currentIndex,
+            transitionSpec = {
+                val enter = slideInVertically(
+                    animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing)
+                ) { fullHeight -> fullHeight } + fadeIn(
+                    animationSpec = tween(durationMillis = 320, delayMillis = 60)
+                )
+                val exit = slideOutVertically(
+                    animationSpec = tween(durationMillis = 380, easing = FastOutSlowInEasing)
+                ) { fullHeight -> -fullHeight } + fadeOut(
+                    animationSpec = tween(durationMillis = 220)
+                )
+                (enter togetherWith exit).using(SizeTransform(clip = true))
+            },
+            label = "search_placeholder_flip"
+        ) { index ->
+            Text(
+                text = placeholders[index.coerceIn(0, placeholders.lastIndex)],
+                style = style,
+                color = MaterialTheme.colorScheme.outline,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
     }
 }

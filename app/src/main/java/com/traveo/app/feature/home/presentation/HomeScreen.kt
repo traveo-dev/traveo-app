@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.traveo.app.R
 import com.traveo.app.core.designsystem.component.CategoryChips
+import com.traveo.app.core.designsystem.component.DefaultSearchPlaceholders
 import com.traveo.app.core.designsystem.component.FeaturedResortCard
 import com.traveo.app.core.designsystem.component.SampleResorts
 import com.traveo.app.core.designsystem.component.TraveoSearchBar
@@ -148,6 +149,7 @@ fun HomeScreen(
                 // Search Bar Capsule
                 TraveoSearchBar(
                     modifier = Modifier.padding(top = 24.dp, start = 16.dp, end = 16.dp),
+                    placeholders = DefaultSearchPlaceholders,
                     onClick = onSearchClick
                 )
 
