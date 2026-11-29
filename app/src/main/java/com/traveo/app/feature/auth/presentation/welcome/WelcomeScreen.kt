@@ -43,10 +43,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.traveo.app.R
+import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
 import com.traveo.app.core.designsystem.theme.TraveoTheme
 
 @Composable
 fun WelcomeScreen(
+    isLoading: Boolean? = null,
+    onRefresh: (() -> Unit)? = null,
     onSignInClick: () -> Unit = {},
     onGoogleSignInClick: () -> Unit = {},
     onAppleSignInClick: () -> Unit = {}
@@ -55,14 +58,20 @@ fun WelcomeScreen(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
+        TraveoRefreshBox(
+            isLoading = isLoading,
+            onRefresh = onRefresh,
+            simulateInitialLoad = false,
+            modifier = Modifier.fillMaxSize()
+        ) { _ ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
             // Logo
             Box(
                 modifier = Modifier
@@ -201,6 +210,7 @@ fun WelcomeScreen(
 //                    onClick = onAppleSignInClick
 //                )
             }
+        }
         }
     }
 }

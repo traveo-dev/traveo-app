@@ -43,11 +43,16 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.traveo.app.R
+import com.traveo.app.core.designsystem.shimmer.ShimmerDefaults
+import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
+import com.traveo.app.core.designsystem.shimmer.shimmerPlaceholder
 import com.traveo.app.core.designsystem.theme.SuccessGreen
 import com.traveo.app.core.designsystem.theme.TraveoTheme
 
 @Composable
 fun EditProfileScreen(
+    isLoading: Boolean? = null,
+    onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
     onSaveClick: () -> Unit = {}
 ) {
@@ -68,13 +73,20 @@ fun EditProfileScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
         ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
+            TraveoRefreshBox(
+                isLoading = isLoading,
+                onRefresh = onRefresh,
+                simulateInitialLoad = false,
+                indicatorModifier = Modifier,
+                modifier = Modifier.weight(1f)
+            ) { _ ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
                 // Header
                 Box(modifier = Modifier.fillMaxWidth()) {
                     Box(
@@ -182,6 +194,7 @@ fun EditProfileScreen(
                     EditProfileField(label = "Home airport", value = homeAirport)
                 }
             }
+            }
 
             // Pinned save button
             GradientButton(
@@ -238,7 +251,8 @@ private fun EditProfileField(
             Text(
                 text = value,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onBackground
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.shimmerPlaceholder(shape = ShimmerDefaults.TextShape)
             )
 
             if (badge != null) {

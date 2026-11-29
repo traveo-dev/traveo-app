@@ -45,7 +45,11 @@ import com.traveo.app.core.designsystem.component.CategoryChips
 import com.traveo.app.core.designsystem.component.CompactResortCard
 import com.traveo.app.core.designsystem.component.ResortItem
 import com.traveo.app.core.designsystem.component.SampleResorts
+import com.traveo.app.core.designsystem.component.SectionHeader
 import com.traveo.app.core.designsystem.component.TraveoSearchBar
+import com.traveo.app.core.designsystem.shimmer.ShimmerDefaults
+import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
+import com.traveo.app.core.designsystem.shimmer.shimmer
 import com.traveo.app.core.designsystem.theme.TraveoTheme
 
 data class RecentSearch(
@@ -63,6 +67,8 @@ private val TrendingResorts = listOf(SampleResorts[0], SampleResorts[1])
 
 @Composable
 fun SearchScreen(
+    isLoading: Boolean? = null,
+    onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
     onResortClick: () -> Unit = {}
 ) {
@@ -74,158 +80,160 @@ fun SearchScreen(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .statusBarsPadding()
-                .padding(bottom = 100.dp),
-        ) {
-            // Search Bar Header
-            TraveoSearchBar(
-                modifier = Modifier.padding(top = 16.dp, start = 16.dp, end = 16.dp),
-                query = searchQuery,
-                onQueryChange = { searchQuery = it },
-                onLocationClick = onBackClick
-            )
+        TraveoRefreshBox(
+            isLoading = isLoading,
+            onRefresh = onRefresh,
+            modifier = Modifier.fillMaxSize()
+        ) { refreshing ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .statusBarsPadding()
+                    .padding(bottom = 100.dp),
+            ) {
+                // Search Bar Header
+                TraveoSearchBar(
+                    modifier = Modifier.padding(top = 16.dp, start = 16.dp, end = 16.dp),
+                    query = searchQuery,
+                    onQueryChange = { searchQuery = it },
+                    onLocationClick = onBackClick
+                )
 
-            Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-            // Category Chips Row
-            CategoryChips(
-                selectedIndex = selectedCategoryIndex,
-                onSelected = { selectedCategoryIndex = it }
-            )
+                // Category Chips Row
+                CategoryChips(
+                    selectedIndex = selectedCategoryIndex,
+                    onSelected = { selectedCategoryIndex = it },
+                    isLoading = refreshing
+                )
 
-            Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(20.dp))
 
-            // Recent Searches Section
-            if (recentSearches.isNotEmpty()) {
-                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                    SectionHeader(
-                        title = "Recent",
-                        actionText = "Clear all",
-                        onActionClick = { recentSearches.clear() }
-                    )
+                // Recent Searches Section
+                if (recentSearches.isNotEmpty()) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                        SectionHeader(
+                            title = "Recent",
+                            actionText = "Clear all",
+                            isLoading = refreshing,
+                            onActionClick = { recentSearches.clear() }
+                        )
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
 
-                    recentSearches.forEachIndexed { index, item ->
-                        val isLast = index == recentSearches.lastIndex
+                        recentSearches.forEachIndexed { index, item ->
+                            val isLast = index == recentSearches.lastIndex
 
-                        Column {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable(onClick = onResortClick)
-                                    .padding(bottom = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(56.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        painter = painterResource(id = R.drawable.ic_home),
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.outline,
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                }
-
-                                Spacer(modifier = Modifier.width(16.dp))
-
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = item.title,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Normal,
-                                        color = MaterialTheme.colorScheme.onBackground
-                                    )
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Text(
-                                        text = item.subtitle,
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
-                                        color = MaterialTheme.colorScheme.outline
-                                    )
-                                }
-
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_arrow_up_right),
-                                    contentDescription = "Open",
-                                    tint = MaterialTheme.colorScheme.outline,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-
-                            if (!isLast) {
-                                Box(
+                            Column {
+                                Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(1.dp)
-                                        .background(Color(0x0F000000))
-                                )
-                                Spacer(modifier = Modifier.height(10.dp))
+                                        .clickable(enabled = !refreshing, onClick = onResortClick)
+                                        .padding(bottom = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(56.dp)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                                            .shimmer(visible = refreshing, shape = CircleShape),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(id = R.drawable.ic_home),
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.outline,
+                                            modifier = Modifier.size(24.dp)
+                                        )
+                                    }
+
+                                    Spacer(modifier = Modifier.width(16.dp))
+
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = item.title,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Normal,
+                                            color = MaterialTheme.colorScheme.onBackground,
+                                            modifier = Modifier.shimmer(
+                                                visible = refreshing,
+                                                shape = ShimmerDefaults.TextShape
+                                            )
+                                        )
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text(
+                                            text = item.subtitle,
+                                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                                            color = MaterialTheme.colorScheme.outline,
+                                            modifier = Modifier.shimmer(
+                                                visible = refreshing,
+                                                shape = ShimmerDefaults.TextShape
+                                            )
+                                        )
+                                    }
+
+                                    if (!refreshing) {
+                                        Icon(
+                                            painter = painterResource(id = R.drawable.ic_arrow_up_right),
+                                            contentDescription = "Open",
+                                            tint = MaterialTheme.colorScheme.outline,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
+
+                                if (!isLast) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(1.dp)
+                                            .background(Color(0x0F000000))
+                                    )
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                }
                             }
                         }
                     }
+
+                    Spacer(modifier = Modifier.height(20.dp))
                 }
 
+                // Search Results
+                ResortRow(
+                    resorts = SearchResults,
+                    isLoading = refreshing,
+                    onResortClick = onResortClick
+                )
+
                 Spacer(modifier = Modifier.height(20.dp))
+
+                // Trending in Bali Section
+                SectionHeader(
+                    title = "Trending in Bali",
+                    actionText = "See all",
+                    isLoading = refreshing,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                ResortRow(
+                    resorts = TrendingResorts,
+                    isLoading = refreshing,
+                    onResortClick = onResortClick
+                )
             }
-
-            // Search Results
-            ResortRow(resorts = SearchResults, onResortClick = onResortClick)
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Trending in Bali Section
-            SectionHeader(
-                title = "Trending in Bali",
-                actionText = "See all",
-                modifier = Modifier.padding(horizontal = 16.dp)
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            ResortRow(resorts = TrendingResorts, onResortClick = onResortClick)
         }
-    }
-}
-
-@Composable
-private fun SectionHeader(
-    title: String,
-    actionText: String,
-    modifier: Modifier = Modifier,
-    onActionClick: (() -> Unit)? = null
-) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onBackground
-        )
-        Text(
-            text = actionText,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.outline,
-            modifier = if (onActionClick != null) Modifier.clickable(onClick = onActionClick)
-            else Modifier
-        )
     }
 }
 
 @Composable
 private fun ResortRow(
     resorts: List<ResortItem>,
+    isLoading: Boolean,
     onResortClick: () -> Unit
 ) {
     LazyRow(
@@ -235,6 +243,7 @@ private fun ResortRow(
         items(resorts) { resort ->
             CompactResortCard(
                 resort = resort,
+                isLoading = isLoading,
                 onClick = onResortClick
             )
         }
@@ -246,5 +255,13 @@ private fun ResortRow(
 fun SearchScreenPreview() {
     TraveoTheme {
         SearchScreen()
+    }
+}
+
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+fun SearchScreenLoadingPreview() {
+    TraveoTheme {
+        SearchScreen(isLoading = true)
     }
 }

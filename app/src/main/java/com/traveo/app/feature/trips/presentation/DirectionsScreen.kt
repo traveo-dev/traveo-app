@@ -51,6 +51,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.traveo.app.R
+import com.traveo.app.core.designsystem.shimmer.ShimmerDefaults
+import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
+import com.traveo.app.core.designsystem.shimmer.shimmerPlaceholder
 import com.traveo.app.core.designsystem.theme.SuccessGreen
 import com.traveo.app.core.designsystem.theme.TraveoTheme
 
@@ -82,6 +85,8 @@ private val TravelModes = listOf(
 
 @Composable
 fun DirectionsScreen(
+    isLoading: Boolean? = null,
+    onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
     onSaveToTripClick: () -> Unit = {}
 ) {
@@ -128,13 +133,19 @@ fun DirectionsScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
         ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
+            TraveoRefreshBox(
+                isLoading = isLoading,
+                onRefresh = onRefresh,
+                indicatorModifier = Modifier,
+                modifier = Modifier.weight(1f)
+            ) { _ ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
                 // Header
                 Box(modifier = Modifier.fillMaxWidth()) {
                     CircleIconButton(
@@ -281,12 +292,14 @@ fun DirectionsScreen(
                         .fillMaxWidth()
                         .height(146.dp)
                         .clip(RoundedCornerShape(24.dp))
+                        .shimmerPlaceholder(shape = RoundedCornerShape(24.dp))
                 )
 
                 Text(
                     text = "3 ways to get there",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.outline
+                    color = MaterialTheme.colorScheme.outline,
+                    modifier = Modifier.shimmerPlaceholder(shape = ShimmerDefaults.TextShape)
                 )
 
                 // Options
@@ -299,6 +312,7 @@ fun DirectionsScreen(
                         )
                     }
                 }
+            }
             }
 
             // Pinned actions
@@ -386,7 +400,8 @@ private fun RouteOptionCard(
             modifier = Modifier
                 .size(44.dp)
                 .clip(CircleShape)
-                .background(option.accent.copy(alpha = 0.12f)),
+                .background(option.accent.copy(alpha = 0.12f))
+                .shimmerPlaceholder(shape = CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Icon(

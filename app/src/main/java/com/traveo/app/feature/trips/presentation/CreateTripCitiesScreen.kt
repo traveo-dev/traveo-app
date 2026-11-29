@@ -44,6 +44,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.traveo.app.R
+import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
 import com.traveo.app.core.designsystem.theme.TraveoTheme
 
 private data class CityStop(
@@ -62,6 +63,8 @@ private val PopularStops = listOf("Wrocław", "Gdańsk", "Poznań", "Łódź")
 
 @Composable
 fun CreateTripCitiesScreen(
+    isLoading: Boolean? = null,
+    onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
     onContinueClick: () -> Unit = {}
 ) {
@@ -76,12 +79,19 @@ fun CreateTripCitiesScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
         ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-            ) {
+            TraveoRefreshBox(
+                isLoading = isLoading,
+                onRefresh = onRefresh,
+                simulateInitialLoad = false,
+                indicatorModifier = Modifier,
+                modifier = Modifier.weight(1f)
+            ) { _ ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp),
+                ) {
                 // Header
                 Box(modifier = Modifier.fillMaxWidth()) {
                     CircleIconButton(
@@ -222,6 +232,7 @@ fun CreateTripCitiesScreen(
                         }
                     }
                 }
+            }
             }
 
             TripStepFooter(activeIndex = 1, onContinueClick = onContinueClick)

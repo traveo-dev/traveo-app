@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -44,6 +45,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.traveo.app.R
+import com.traveo.app.core.designsystem.shimmer.ShimmerDefaults
+import com.traveo.app.core.designsystem.shimmer.ShimmerTone
+import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
+import com.traveo.app.core.designsystem.shimmer.shimmer
 import com.traveo.app.core.designsystem.theme.TraveoTheme
 
 private val HeroHeight = 300.dp
@@ -66,6 +71,8 @@ private val OverviewWidgets = listOf(
 
 @Composable
 fun TripDetailScreen(
+    isLoading: Boolean? = null,
+    onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
     onMembersClick: () -> Unit = {},
     onAddExpenseClick: () -> Unit = {},
@@ -81,21 +88,29 @@ fun TripDetailScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             when (selectedTab) {
                 0 -> TripOverviewContent(
+                    isLoading = isLoading,
+                    onRefresh = onRefresh,
                     onBackClick = onBackClick,
                     onMembersClick = onMembersClick,
                     onTabSelected = { selectedTab = it },
                     onEventClick = onEventClick
                 )
                 1 -> TripTimelineScreen(
+                    isLoading = isLoading,
+                    onRefresh = onRefresh,
                     onBackClick = { selectedTab = 0 },
                     onAddEventClick = onAddEventClick,
                     onEventClick = onEventClick
                 )
                 2 -> TripMapScreen(
+                    isLoading = isLoading,
+                    onRefresh = onRefresh,
                     onBackClick = { selectedTab = 0 },
                     onBuildRouteClick = onEventClick
                 )
                 3 -> TripBudgetScreen(
+                    isLoading = isLoading,
+                    onRefresh = onRefresh,
                     onBackClick = { selectedTab = 0 },
                     onAddExpenseClick = onAddExpenseClick
                 )
@@ -106,6 +121,8 @@ fun TripDetailScreen(
 
 @Composable
 private fun TripOverviewContent(
+    isLoading: Boolean?,
+    onRefresh: (() -> Unit)?,
     onBackClick: () -> Unit,
     onMembersClick: () -> Unit,
     onTabSelected: (Int) -> Unit,
@@ -113,171 +130,186 @@ private fun TripOverviewContent(
 ) {
     val primary = MaterialTheme.colorScheme.primary
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-    ) {
-        Box(modifier = Modifier.fillMaxWidth()) {
-            // Hero
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(HeroHeight)
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.resort_the_mulia),
-                    contentDescription = "Poland Road Trip",
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
-
+    TraveoRefreshBox(
+        isLoading = isLoading,
+        onRefresh = onRefresh,
+        modifier = Modifier.fillMaxSize()
+    ) { refreshing ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+        ) {
+            Box(modifier = Modifier.fillMaxWidth()) {
+                // Hero
                 Box(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                0.5f to Color.Transparent,
-                                1f to Color.Black.copy(alpha = 0.45f)
-                            )
-                        )
-                )
-
-                // Top buttons
-                Row(
-                    modifier = Modifier
                         .fillMaxWidth()
-                        .statusBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                        .height(HeroHeight)
+                        .shimmer(visible = refreshing, shape = RectangleShape)
                 ) {
-                    HeroIconButton(
-                        iconRes = R.drawable.ic_arrow_back,
-                        contentDescription = "Back",
-                        onClick = onBackClick
-                    )
-                    HeroIconButton(
-                        iconRes = R.drawable.ic_more,
-                        contentDescription = "More",
-                        onClick = { }
-                    )
-                }
-
-                // Location, title, chips
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(start = 16.dp, end = 16.dp, bottom = SheetOverlap + 20.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_location_outline),
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(16.dp)
+                    if (!refreshing) {
+                        Image(
+                            painter = painterResource(id = R.drawable.resort_the_mulia),
+                            contentDescription = "Poland Road Trip",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
                         )
-                        Spacer(modifier = Modifier.width(5.dp))
-                        Text(
-                            text = "Kraków, Poland",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color.White
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.verticalGradient(
+                                        0.5f to Color.Transparent,
+                                        1f to Color.Black.copy(alpha = 0.45f)
+                                    )
+                                )
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(6.dp))
+                    // Top buttons
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .statusBarsPadding()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        HeroIconButton(
+                            iconRes = R.drawable.ic_arrow_back,
+                            contentDescription = "Back",
+                            onClick = onBackClick
+                        )
+                        HeroIconButton(
+                            iconRes = R.drawable.ic_more,
+                            contentDescription = "More",
+                            onClick = { }
+                        )
+                    }
 
-                    Text(
-                        text = "Poland Road Trip",
-                        style = MaterialTheme.typography.headlineLarge.copy(
-                            fontSize = 30.sp,
-                            fontWeight = FontWeight.W500
-                        ),
-                        color = Color.White
-                    )
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        HeroPill(text = "12–19 Sep")
-                        Spacer(modifier = Modifier.width(6.dp))
-                        HeroPill(text = "3 cities")
-                        Spacer(modifier = Modifier.width(6.dp))
-
-                        Row(
-                            modifier = Modifier.clickable(onClick = onMembersClick),
-                            horizontalArrangement = Arrangement.spacedBy((-8).dp),
-                            verticalAlignment = Alignment.CenterVertically
+                    // Location, title, chips
+                    if (!refreshing) {
+                        Column(
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(start = 16.dp, end = 16.dp, bottom = SheetOverlap + 20.dp)
                         ) {
-                            MemberAvatar(avatarRes = R.drawable.img_profile_logo)
-                            MemberAvatar(avatarRes = R.drawable.img_profile_logo)
-                            MemberAvatar(avatarRes = R.drawable.img_profile_logo)
-
-                            Box(
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.onBackground)
-                                    .border(2.dp, Color.White, CircleShape),
-                                contentAlignment = Alignment.Center
-                            ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_location_outline),
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(5.dp))
                                 Text(
-                                    text = "+1",
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                                    text = "Kraków, Poland",
+                                    style = MaterialTheme.typography.bodyMedium,
                                     color = Color.White
                                 )
                             }
-                        }
-                    }
-                }
-            }
 
-            // Sheet
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = HeroHeight - SheetOverlap),
-                shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant
-            ) {
-                Column(
-                    modifier = Modifier
-                        .navigationBarsPadding()
-                        .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    // Tabs
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TripTabs.forEachIndexed { index, title ->
-                            val isSelected = index == 0
+                            Spacer(modifier = Modifier.height(6.dp))
 
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(50))
-                                    .background(if (isSelected) primary else MaterialTheme.colorScheme.surface)
-                                    .clickable { onTabSelected(index) }
-                                    .padding(horizontal = 16.dp, vertical = 10.dp)
-                            ) {
-                                Text(
-                                    text = title,
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
-                                    color = if (isSelected) Color.White else MaterialTheme.colorScheme.outline,
-                                    maxLines = 1
-                                )
+                            Text(
+                                text = "Poland Road Trip",
+                                style = MaterialTheme.typography.headlineLarge.copy(
+                                    fontSize = 30.sp,
+                                    fontWeight = FontWeight.W500
+                                ),
+                                color = Color.White
+                            )
+
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                HeroPill(text = "12–19 Sep")
+                                Spacer(modifier = Modifier.width(6.dp))
+                                HeroPill(text = "3 cities")
+                                Spacer(modifier = Modifier.width(6.dp))
+
+                                Row(
+                                    modifier = Modifier.clickable(onClick = onMembersClick),
+                                    horizontalArrangement = Arrangement.spacedBy((-8).dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    MemberAvatar(avatarRes = R.drawable.img_profile_logo)
+                                    MemberAvatar(avatarRes = R.drawable.img_profile_logo)
+                                    MemberAvatar(avatarRes = R.drawable.img_profile_logo)
+
+                                    Box(
+                                        modifier = Modifier
+                                            .size(32.dp)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.onBackground)
+                                            .border(2.dp, Color.White, CircleShape),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = "+1",
+                                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                                            color = Color.White
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
+                }
 
-                    NextFlightCard(onClick = onEventClick)
+                // Sheet
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = HeroHeight - SheetOverlap),
+                    shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .navigationBarsPadding()
+                            .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        // Tabs
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TripTabs.forEachIndexed { index, title ->
+                                val isSelected = index == 0
 
-                    // Widgets
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OverviewWidgets.chunked(2).forEach { rowItems ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                rowItems.forEach { widget ->
-                                    WidgetCard(widget = widget, modifier = Modifier.weight(1f))
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(50))
+                                        .background(if (isSelected) primary else MaterialTheme.colorScheme.surface)
+                                        .clickable { onTabSelected(index) }
+                                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                                ) {
+                                    Text(
+                                        text = title,
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                                        color = if (isSelected) Color.White else MaterialTheme.colorScheme.outline,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+
+                        NextFlightCard(isLoading = refreshing, onClick = onEventClick)
+
+                        // Widgets
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            OverviewWidgets.chunked(2).forEach { rowItems ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    rowItems.forEach { widget ->
+                                        WidgetCard(
+                                            widget = widget,
+                                            isLoading = refreshing,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -289,13 +321,16 @@ private fun TripOverviewContent(
 }
 
 @Composable
-private fun NextFlightCard(onClick: () -> Unit) {
+private fun NextFlightCard(
+    onClick: () -> Unit,
+    isLoading: Boolean = false
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.onBackground)
-            .clickable(onClick = onClick)
+            .clickable(enabled = !isLoading, onClick = onClick)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -307,7 +342,8 @@ private fun NextFlightCard(onClick: () -> Unit) {
                 modifier = Modifier
                     .size(52.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.06f)),
+                    .background(Color.White.copy(alpha = 0.06f))
+                    .shimmer(visible = isLoading, shape = CircleShape, tone = ShimmerTone.OnDark),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -325,14 +361,24 @@ private fun NextFlightCard(onClick: () -> Unit) {
                     text = "Warsaw → Kraków",
                     style = MaterialTheme.typography.bodyLarge,
                     color = Color.White,
-                    maxLines = 1
+                    maxLines = 1,
+                    modifier = Modifier.shimmer(
+                        visible = isLoading,
+                        shape = ShimmerDefaults.TextShape,
+                        tone = ShimmerTone.OnDark
+                    )
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "Next up · flight LO 3823",
                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
                     color = MaterialTheme.colorScheme.outline,
-                    maxLines = 1
+                    maxLines = 1,
+                    modifier = Modifier.shimmer(
+                        visible = isLoading,
+                        shape = ShimmerDefaults.TextShape,
+                        tone = ShimmerTone.OnDark
+                    )
                 )
             }
 
@@ -346,13 +392,23 @@ private fun NextFlightCard(onClick: () -> Unit) {
                         lineHeight = 1.24.em,
                         fontWeight = FontWeight.Medium
                     ),
-                    color = Color.White
+                    color = Color.White,
+                    modifier = Modifier.shimmer(
+                        visible = isLoading,
+                        shape = ShimmerDefaults.TextShape,
+                        tone = ShimmerTone.OnDark
+                    )
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "To departure",
                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
-                    color = MaterialTheme.colorScheme.outline
+                    color = MaterialTheme.colorScheme.outline,
+                    modifier = Modifier.shimmer(
+                        visible = isLoading,
+                        shape = ShimmerDefaults.TextShape,
+                        tone = ShimmerTone.OnDark
+                    )
                 )
             }
         }
@@ -361,9 +417,9 @@ private fun NextFlightCard(onClick: () -> Unit) {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            FlightTile(label = "Departure", value = "09:15 · T2", modifier = Modifier.weight(1f))
-            FlightTile(label = "Gate", value = "A12", modifier = Modifier.weight(1f))
-            FlightTile(label = "In the air", value = "1h 05m", modifier = Modifier.weight(1f))
+            FlightTile(label = "Departure", value = "09:15 · T2", isLoading = isLoading, modifier = Modifier.weight(1f))
+            FlightTile(label = "Gate", value = "A12", isLoading = isLoading, modifier = Modifier.weight(1f))
+            FlightTile(label = "In the air", value = "1h 05m", isLoading = isLoading, modifier = Modifier.weight(1f))
         }
 
         Row(
@@ -371,6 +427,7 @@ private fun NextFlightCard(onClick: () -> Unit) {
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(20.dp))
                 .background(Color.White.copy(alpha = 0.08f))
+                .shimmer(visible = isLoading, shape = RoundedCornerShape(20.dp), tone = ShimmerTone.OnDark)
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -405,7 +462,8 @@ private fun NextFlightCard(onClick: () -> Unit) {
 private fun FlightTile(
     label: String,
     value: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isLoading: Boolean = false
 ) {
     Column(
         modifier = modifier
@@ -417,14 +475,24 @@ private fun FlightTile(
             text = label,
             style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
             color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f),
-            maxLines = 1
+            maxLines = 1,
+            modifier = Modifier.shimmer(
+                visible = isLoading,
+                shape = ShimmerDefaults.TextShape,
+                tone = ShimmerTone.OnDark
+            )
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = value,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1
+            maxLines = 1,
+            modifier = Modifier.shimmer(
+                visible = isLoading,
+                shape = ShimmerDefaults.TextShape,
+                tone = ShimmerTone.OnDark
+            )
         )
     }
 }
@@ -432,20 +500,22 @@ private fun FlightTile(
 @Composable
 private fun WidgetCard(
     widget: OverviewWidget,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isLoading: Boolean = false
 ) {
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .clickable { }
+            .clickable(enabled = !isLoading) { }
             .padding(16.dp)
     ) {
         Box(
             modifier = Modifier
                 .size(40.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.06f)),
+                .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.06f))
+                .shimmer(visible = isLoading, shape = CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -462,14 +532,16 @@ private fun WidgetCard(
             text = widget.title,
             style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
             color = MaterialTheme.colorScheme.outline,
-            maxLines = 1
+            maxLines = 1,
+            modifier = Modifier.shimmer(visible = isLoading, shape = ShimmerDefaults.TextShape)
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = widget.value,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1
+            maxLines = 1,
+            modifier = Modifier.shimmer(visible = isLoading, shape = ShimmerDefaults.TextShape)
         )
     }
 }
@@ -532,5 +604,13 @@ private fun MemberAvatar(@DrawableRes avatarRes: Int) {
 fun TripDetailScreenPreview() {
     TraveoTheme {
         TripDetailScreen()
+    }
+}
+
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+fun TripDetailScreenLoadingPreview() {
+    TraveoTheme {
+        TripDetailScreen(isLoading = true)
     }
 }

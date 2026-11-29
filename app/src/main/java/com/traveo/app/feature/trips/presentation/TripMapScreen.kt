@@ -24,9 +24,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -55,6 +57,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.traveo.app.R
+import com.traveo.app.core.designsystem.shimmer.ShimmerDefaults
+import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
+import com.traveo.app.core.designsystem.shimmer.shimmerPlaceholder
 import com.traveo.app.core.designsystem.theme.SuccessGreen
 import com.traveo.app.core.designsystem.theme.TraveoTheme
 
@@ -85,6 +90,8 @@ private val StopCards = listOf(
 
 @Composable
 fun TripMapScreen(
+    isLoading: Boolean? = null,
+    onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
     onBuildRouteClick: () -> Unit = {}
 ) {
@@ -244,91 +251,103 @@ fun TripMapScreen(
                 )
             }
 
-            Column(
+            TraveoRefreshBox(
+                isLoading = isLoading,
+                onRefresh = onRefresh,
+                indicatorModifier = Modifier,
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
                     .background(MaterialTheme.colorScheme.surface)
-                    .navigationBarsPadding()
-                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp)
-            ) {
-                // Drag handle
-                Box(
+            ) { _ ->
+                Column(
                     modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .width(44.dp)
-                        .height(5.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.12f))
-                )
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .navigationBarsPadding()
+                        .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp)
                 ) {
-                    Column {
-                        Text(
-                            text = "Day 1 · 4 stops",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        Text(
-                            text = "12.4 km · 2h 40m on the move",
-                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
-                            color = MaterialTheme.colorScheme.outline
-                        )
-                    }
-
+                    // Drag handle
                     Box(
                         modifier = Modifier
+                            .align(Alignment.CenterHorizontally)
+                            .width(44.dp)
+                            .height(5.dp)
                             .clip(RoundedCornerShape(50))
-                            .background(primary)
-                            .clickable { }
-                            .padding(horizontal = 16.dp, vertical = 10.dp)
+                            .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.12f))
+                    )
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Column {
+                            Text(
+                                text = "Day 1 · 4 stops",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onBackground,
+                                modifier = Modifier.shimmerPlaceholder(shape = ShimmerDefaults.TextShape)
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = "12.4 km · 2h 40m on the move",
+                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                                color = MaterialTheme.colorScheme.outline,
+                                modifier = Modifier.shimmerPlaceholder(shape = ShimmerDefaults.TextShape)
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(primary)
+                                .clickable { }
+                                .padding(horizontal = 16.dp, vertical = 10.dp)
+                        ) {
+                            Text(
+                                text = "Optimise",
+                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                                color = Color.White
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        items(StopCards) { stop ->
+                            StopCard(stop = stop)
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp)
+                            .clip(RoundedCornerShape(32.dp))
+                            .background(primary)
+                            .clickable(onClick = onBuildRouteClick),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_route),
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Optimise",
-                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                            text = "Build route between stops",
+                            style = MaterialTheme.typography.bodyLarge,
                             color = Color.White
                         )
                     }
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(StopCards) { stop ->
-                        StopCard(stop = stop)
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp)
-                        .clip(RoundedCornerShape(32.dp))
-                        .background(primary)
-                        .clickable(onClick = onBuildRouteClick),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_route),
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Build route between stops",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = Color.White
-                    )
                 }
             }
         }
@@ -351,7 +370,8 @@ private fun StopCard(stop: StopCardItem) {
             contentDescription = stop.title,
             modifier = Modifier
                 .size(60.dp)
-                .clip(RoundedCornerShape(16.dp)),
+                .clip(RoundedCornerShape(16.dp))
+                .shimmerPlaceholder(shape = RoundedCornerShape(16.dp)),
             contentScale = ContentScale.Crop
         )
 
@@ -363,7 +383,8 @@ private fun StopCard(stop: StopCardItem) {
                     modifier = Modifier
                         .size(18.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary),
+                        .background(MaterialTheme.colorScheme.primary)
+                        .shimmerPlaceholder(shape = CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -382,7 +403,8 @@ private fun StopCard(stop: StopCardItem) {
                     text = stop.title,
                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
                     color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1
+                    maxLines = 1,
+                    modifier = Modifier.shimmerPlaceholder(shape = ShimmerDefaults.TextShape)
                 )
             }
 

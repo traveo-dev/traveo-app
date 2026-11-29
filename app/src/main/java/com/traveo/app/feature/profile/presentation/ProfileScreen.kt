@@ -38,6 +38,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.traveo.app.R
+import com.traveo.app.core.designsystem.shimmer.ShimmerDefaults
+import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
+import com.traveo.app.core.designsystem.shimmer.shimmer
 import com.traveo.app.core.designsystem.theme.TraveoTheme
 
 private data class SettingsItem(
@@ -64,6 +67,8 @@ private val SupportItems = listOf(
 
 @Composable
 fun ProfileScreen(
+    isLoading: Boolean? = null,
+    onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
     onSearchClick: () -> Unit = {},
     onUpgradeClick: () -> Unit = {},
@@ -73,160 +78,177 @@ fun ProfileScreen(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.surfaceVariant
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .statusBarsPadding()
-                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 150.dp), // Bottom padding so content is never cut off by floating bottom nav
-        ) {
-            // Header
-            Box(
+        TraveoRefreshBox(
+            isLoading = isLoading,
+            onRefresh = onRefresh,
+            modifier = Modifier.fillMaxSize()
+        ) { refreshing ->
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 30.dp)
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .statusBarsPadding()
+                    .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 150.dp), // Bottom padding so content is never cut off by floating bottom nav
             ) {
-                CircleIconButton(
-                    iconRes = R.drawable.ic_arrow_back,
-                    contentDescription = "Back",
-                    onClick = onBackClick,
-                    modifier = Modifier.align(Alignment.CenterStart)
-                )
-
-                Text(
-                    text = "Profile",
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.W400
-                    ),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.align(Alignment.Center)
-                )
-
-                CircleIconButton(
-                    iconRes = R.drawable.ic_search,
-                    contentDescription = "Search",
-                    onClick = onSearchClick,
-                    modifier = Modifier.align(Alignment.CenterEnd)
-                )
-            }
-
-            // User card
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(MaterialTheme.colorScheme.surface)
-                    .clickable { onSettingClick("Profile Details") }
-                    .padding(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.img_profile_logo),
-                    contentDescription = "Profile photo",
+                // Header
+                Box(
                     modifier = Modifier
-                        .size(50.dp)
-                        .clip(CircleShape),
-                    contentScale = ContentScale.Crop
-                )
-
-                Spacer(modifier = Modifier.width(14.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Andrii Bielov",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onBackground
+                        .fillMaxWidth()
+                        .padding(bottom = 30.dp)
+                ) {
+                    CircleIconButton(
+                        iconRes = R.drawable.ic_arrow_back,
+                        contentDescription = "Back",
+                        onClick = onBackClick,
+                        modifier = Modifier.align(Alignment.CenterStart)
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+
                     Text(
-                        text = "Johndeo@gmail.com",
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
-                        color = MaterialTheme.colorScheme.outline
-                    )
-                }
-
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_chevron_right),
-                    contentDescription = "Details",
-                    tint = MaterialTheme.colorScheme.outline,
-                    modifier = Modifier
-                        .padding(end = 14.dp)
-                        .size(20.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Upgrade to Pro banner
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(MaterialTheme.colorScheme.primary)
-                    .padding(start = 26.dp, end = 34.dp, top = 16.dp, bottom = 16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_sparkle),
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(45.dp)
-                )
-
-                Spacer(modifier = Modifier.width(16.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Upgrade to Pro",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = Color.White
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text(
-                        text = "Get discounts of up to 20% per month on every trip now.",
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontSize = 12.sp,
-                            lineHeight = 16.sp
+                        text = "Profile",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.W400
                         ),
-                        color = Color.White.copy(alpha = 0.6f)
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+
+                    CircleIconButton(
+                        iconRes = R.drawable.ic_search,
+                        contentDescription = "Search",
+                        onClick = onSearchClick,
+                        modifier = Modifier.align(Alignment.CenterEnd)
                     )
                 }
 
-                Spacer(modifier = Modifier.width(21.dp))
-
+                // User card
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(Color.White.copy(alpha = 0.24f))
-                        .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(50))
-                        .clickable(onClick = onUpgradeClick)
-                        .padding(horizontal = 18.dp, vertical = 12.dp),
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(MaterialTheme.colorScheme.surface)
+                        .clickable(enabled = !refreshing) { onSettingClick("Profile Details") }
+                        .padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "Upgrade",
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
-                        color = Color.White,
-                        maxLines = 1
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(50.dp)
+                            .clip(CircleShape)
+                            .shimmer(visible = refreshing, shape = CircleShape)
+                    ) {
+                        if (!refreshing) {
+                            Image(
+                                painter = painterResource(id = R.drawable.img_profile_logo),
+                                contentDescription = "Profile photo",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.width(14.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Andrii Bielov",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.shimmer(visible = refreshing, shape = ShimmerDefaults.TextShape)
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Johndeo@gmail.com",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                            color = MaterialTheme.colorScheme.outline,
+                            modifier = Modifier.shimmer(visible = refreshing, shape = ShimmerDefaults.TextShape)
+                        )
+                    }
+
+                    if (!refreshing) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_chevron_right),
+                            contentDescription = "Details",
+                            tint = MaterialTheme.colorScheme.outline,
+                            modifier = Modifier
+                                .padding(end = 14.dp)
+                                .size(20.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // Upgrade to Pro banner
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(MaterialTheme.colorScheme.primary)
+                        .padding(start = 26.dp, end = 34.dp, top = 16.dp, bottom = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Icon(
-                        painter = painterResource(id = R.drawable.ic_chevron_right),
+                        painter = painterResource(id = R.drawable.ic_sparkle),
                         contentDescription = null,
                         tint = Color.White,
-                        modifier = Modifier.size(14.dp)
+                        modifier = Modifier.size(45.dp)
                     )
+
+                    Spacer(modifier = Modifier.width(16.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Upgrade to Pro",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = Color.White
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = "Get discounts of up to 20% per month on every trip now.",
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp
+                            ),
+                            color = Color.White.copy(alpha = 0.6f)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(21.dp))
+
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(Color.White.copy(alpha = 0.24f))
+                            .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(50))
+                            .clickable(onClick = onUpgradeClick)
+                            .padding(horizontal = 18.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Upgrade",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                            color = Color.White,
+                            maxLines = 1
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_chevron_right),
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
                 }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                SettingsGroup(items = AccountItems, onItemClick = onSettingClick)
+                Spacer(modifier = Modifier.height(18.dp))
+                SettingsGroup(items = TravelItems, onItemClick = onSettingClick)
+                Spacer(modifier = Modifier.height(18.dp))
+                SettingsGroup(items = SupportItems, onItemClick = onSettingClick)
             }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            SettingsGroup(items = AccountItems, onItemClick = onSettingClick)
-            Spacer(modifier = Modifier.height(18.dp))
-            SettingsGroup(items = TravelItems, onItemClick = onSettingClick)
-            Spacer(modifier = Modifier.height(18.dp))
-            SettingsGroup(items = SupportItems, onItemClick = onSettingClick)
         }
     }
 }
@@ -321,5 +343,13 @@ private fun SettingsRow(
 fun ProfileScreenPreview() {
     TraveoTheme {
         ProfileScreen()
+    }
+}
+
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+fun ProfileScreenLoadingPreview() {
+    TraveoTheme {
+        ProfileScreen(isLoading = true)
     }
 }

@@ -43,6 +43,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.traveo.app.R
+import com.traveo.app.core.designsystem.shimmer.ShimmerDefaults
+import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
+import com.traveo.app.core.designsystem.shimmer.shimmerPlaceholder
 import com.traveo.app.core.designsystem.theme.TraveoTheme
 
 private data class FaqItem(
@@ -68,6 +71,8 @@ private val FaqItems = listOf(
 
 @Composable
 fun HelpSupportScreen(
+    isLoading: Boolean? = null,
+    onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
     onPrivacyPolicyClick: () -> Unit = {}
 ) {
@@ -78,14 +83,19 @@ fun HelpSupportScreen(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.surfaceVariant
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(16.dp),
-        ) {
+        TraveoRefreshBox(
+            isLoading = isLoading,
+            onRefresh = onRefresh,
+            modifier = Modifier.fillMaxSize()
+        ) { _ ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(16.dp),
+            ) {
             // Header
             Box(modifier = Modifier.fillMaxWidth()) {
                 CircleIconButton(
@@ -239,6 +249,7 @@ fun HelpSupportScreen(
                 }
             }
         }
+        }
     }
 }
 
@@ -276,7 +287,8 @@ private fun ContactCard(
         Text(
             text = title,
             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.W500, fontSize = 15.sp),
-            color = if (highlighted) Color.White else MaterialTheme.colorScheme.onBackground
+            color = if (highlighted) Color.White else MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.shimmerPlaceholder(shape = ShimmerDefaults.TextShape)
         )
 
         Spacer(modifier = Modifier.height(2.dp))

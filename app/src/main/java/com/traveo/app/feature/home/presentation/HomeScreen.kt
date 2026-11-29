@@ -41,6 +41,7 @@ import com.traveo.app.core.designsystem.component.CategoryChips
 import com.traveo.app.core.designsystem.component.FeaturedResortCard
 import com.traveo.app.core.designsystem.component.SampleResorts
 import com.traveo.app.core.designsystem.component.TraveoSearchBar
+import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
 import com.traveo.app.core.designsystem.theme.TraveoTheme
 
 data class CategoryItem(
@@ -57,6 +58,8 @@ val categoryList = listOf(
 
 @Composable
 fun HomeScreen(
+    isLoading: Boolean? = null,
+    onRefresh: (() -> Unit)? = null,
     onNotificationClick: () -> Unit = {},
     onSearchClick: () -> Unit = {},
     onResortClick: () -> Unit = {}
@@ -67,126 +70,135 @@ fun HomeScreen(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .statusBarsPadding()
-                .padding(bottom = 150.dp)
-        ) {
-            // Top Header
-            Row(
+        TraveoRefreshBox(
+            isLoading = isLoading,
+            onRefresh = onRefresh,
+            modifier = Modifier.fillMaxSize()
+        ) { refreshing ->
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 16.dp, start = 16.dp, end = 16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .statusBarsPadding()
+                    .padding(bottom = 150.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(50.dp)
-                        .clip(CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.img_profile_logo),
-                        contentDescription = "Profile Logo",
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
-                }
-
-                Image(
-                    painter = painterResource(id = R.drawable.logo),
-                    contentDescription = "Traveo Logo",
-                    modifier = Modifier.size(32.dp),
-                    contentScale = ContentScale.Fit
-                )
-
-                Box(
-                    modifier = Modifier
-                        .size(50.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .clickable(onClick = onNotificationClick),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_notification),
-                        contentDescription = "Notifications",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-            }
-
-            // Greeting & Title
-            Column(
-                modifier = Modifier.padding(top = 30.dp, start = 16.dp, end = 16.dp)
-            ) {
-                Text(
-                    text = "Welcome in TraveO",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Ready To Find\nYour Perfect Next Trip?",
-                    style = MaterialTheme.typography.headlineLarge.copy(fontSize = 32.sp),
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-            }
-
-            // Search Bar Capsule
-            TraveoSearchBar(
-                modifier = Modifier.padding(top = 24.dp, start = 16.dp, end = 16.dp),
-                onClick = onSearchClick
-            )
-
-            // "Explore nearby" Title & Category Chips
-            Column(
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.padding(top = 24.dp)
-            ) {
+                // Top Header
                 Row(
-                    modifier = Modifier.padding(horizontal = 16.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 16.dp, start = 16.dp, end = 16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(50.dp)
+                            .clip(CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.img_profile_logo),
+                            contentDescription = "Profile Logo",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+
+                    Image(
+                        painter = painterResource(id = R.drawable.logo),
+                        contentDescription = "Traveo Logo",
+                        modifier = Modifier.size(32.dp),
+                        contentScale = ContentScale.Fit
+                    )
+
+                    Box(
+                        modifier = Modifier
+                            .size(50.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .clickable(onClick = onNotificationClick),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_notification),
+                            contentDescription = "Notifications",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
+
+                // Greeting & Title
+                Column(
+                    modifier = Modifier.padding(top = 30.dp, start = 16.dp, end = 16.dp)
                 ) {
                     Text(
-                        text = "Explore ",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal),
+                        text = "Welcome in TraveO",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Ready To Find\nYour Perfect Next Trip?",
+                        style = MaterialTheme.typography.headlineLarge.copy(fontSize = 32.sp),
                         color = MaterialTheme.colorScheme.onBackground
                     )
-                    Text(
-                        text = "nearby",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal),
-                        color = MaterialTheme.colorScheme.outline
+                }
+
+                // Search Bar Capsule
+                TraveoSearchBar(
+                    modifier = Modifier.padding(top = 24.dp, start = 16.dp, end = 16.dp),
+                    onClick = onSearchClick
+                )
+
+                // "Explore nearby" Title & Category Chips
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.padding(top = 24.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    ) {
+                        Text(
+                            text = "Explore ",
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal),
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                        Text(
+                            text = "nearby",
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal),
+                            color = MaterialTheme.colorScheme.outline
+                        )
+                    }
+
+                    CategoryChips(
+                        selectedIndex = selectedCategoryIndex,
+                        onSelected = { selectedCategoryIndex = it },
+                        isLoading = refreshing
                     )
                 }
 
-                CategoryChips(
-                    selectedIndex = selectedCategoryIndex,
-                    onSelected = { selectedCategoryIndex = it }
+                // Featured Resort Cards
+                FeaturedResortCard(
+                    resort = SampleResorts[0],
+                    isLoading = refreshing,
+                    onClick = onResortClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 16.dp, start = 16.dp, end = 16.dp)
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                FeaturedResortCard(
+                    resort = SampleResorts[1],
+                    isLoading = refreshing,
+                    onClick = onResortClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 16.dp, start = 16.dp, end = 16.dp)
                 )
             }
-
-            // Featured Resort Cards
-            FeaturedResortCard(
-                resort = SampleResorts[0],
-                onClick = onResortClick,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 16.dp, start = 16.dp, end = 16.dp)
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            FeaturedResortCard(
-                resort = SampleResorts[1],
-                onClick = onResortClick,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 16.dp, start = 16.dp, end = 16.dp)
-            )
         }
     }
 }
@@ -196,5 +208,13 @@ fun HomeScreen(
 fun HomeScreenPreview() {
     TraveoTheme {
         HomeScreen()
+    }
+}
+
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+fun HomeScreenLoadingPreview() {
+    TraveoTheme {
+        HomeScreen(isLoading = true)
     }
 }

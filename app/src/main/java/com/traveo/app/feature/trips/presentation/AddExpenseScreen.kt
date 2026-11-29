@@ -45,6 +45,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.traveo.app.R
+import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
 import com.traveo.app.core.designsystem.theme.TraveoTheme
 
 private data class ExpenseCategory(
@@ -87,6 +88,8 @@ private val SplitMembers = listOf(
 
 @Composable
 fun AddExpenseScreen(
+    isLoading: Boolean? = null,
+    onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
     onAddExpenseClick: () -> Unit = {}
 ) {
@@ -102,13 +105,20 @@ fun AddExpenseScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
         ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
+            TraveoRefreshBox(
+                isLoading = isLoading,
+                onRefresh = onRefresh,
+                simulateInitialLoad = false,
+                indicatorModifier = Modifier,
+                modifier = Modifier.weight(1f)
+            ) { _ ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
                 // Header
                 Box(
                     modifier = Modifier
@@ -399,6 +409,7 @@ fun AddExpenseScreen(
                         modifier = Modifier.size(18.dp)
                     )
                 }
+            }
             }
 
             // Pinned button

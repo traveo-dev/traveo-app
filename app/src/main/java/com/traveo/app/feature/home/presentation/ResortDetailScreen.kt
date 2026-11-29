@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -57,6 +58,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.traveo.app.R
 import com.traveo.app.core.designsystem.component.SectionHeader
+import com.traveo.app.core.designsystem.shimmer.ShimmerLines
+import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
+import com.traveo.app.core.designsystem.shimmer.shimmer
 import com.traveo.app.core.designsystem.theme.TraveoTheme
 import androidx.compose.ui.graphics.graphicsLayer
 
@@ -101,6 +105,8 @@ private const val ResortDescription =
 
 @Composable
 fun ResortDetailScreen(
+    isLoading: Boolean? = null,
+    onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
     onCallClick: () -> Unit = {},
     onBookClick: () -> Unit = {}
@@ -120,273 +126,293 @@ fun ResortDetailScreen(
         derivedStateOf { (scrollState.value / collapseRangePx).coerceIn(0f, 1f) }
     }
 
-    Box(
+    TraveoRefreshBox(
+        isLoading = isLoading,
+        onRefresh = onRefresh,
         modifier = Modifier
             .fillMaxSize()
             .background(Color.White)
-    ) {
-        // 1. Hero (behind everything, parallax)
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(HeroHeight)
-                .graphicsLayer { translationY = -scrollState.value * 0.5f }
-        ) {
-            Image(
-                painter = painterResource(id = R.drawable.resort_kayumanis),
-                contentDescription = "Kayumanis Jimbaran Estate",
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
-
+    ) { refreshing ->
+        Box(modifier = Modifier.fillMaxSize()) {
+            // 1. Hero (behind everything, parallax)
             Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            0.5f to Color.Transparent,
-                            1f to Color.Black.copy(alpha = 0.45f)
-                        )
-                    )
-            )
-
-            // Location, title, price, amenities
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .graphicsLayer {
-                        alpha = (1f - scrollState.value / (collapseRangePx * 0.6f))
-                            .coerceIn(0f, 1f)
-                    }
-                    .padding(start = 16.dp, end = 16.dp, bottom = SheetOverlap + 20.dp)
+                    .fillMaxWidth()
+                    .height(HeroHeight)
+                    .graphicsLayer { translationY = -scrollState.value * 0.5f }
+                    .shimmer(visible = refreshing, shape = RectangleShape)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_location_outline),
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(5.dp))
-                    Text(
-                        text = "Banjar Baung, Ubud",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White
-                    )
-                    Spacer(modifier = Modifier.width(5.dp))
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_arrow_up_right),
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    Text(
-                        text = "Kayumanis\nJimbaran Estate",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontSize = 24.sp,
-                            lineHeight = 28.sp,
-                            fontWeight = FontWeight.W400
-                        ),
-                        color = Color.White
+                if (!refreshing) {
+                    Image(
+                        painter = painterResource(id = R.drawable.resort_kayumanis),
+                        contentDescription = "Kayumanis Jimbaran Estate",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
                     )
 
-                    Row {
-                        Text(
-                            text = "$340",
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontSize = 24.sp,
-                                fontWeight = FontWeight.W400
-                            ),
-                            color = PriceColor,
-                            modifier = Modifier.alignByBaseline()
-                        )
-                        Text(
-                            text = " / night",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = PriceColor,
-                            modifier = Modifier.alignByBaseline()
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(18.dp))
-
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    AmenityBadges.forEach { AmenityBadge(it) }
-                }
-            }
-        }
-
-        // White sheet
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(scrollState)
-        ) {
-            Spacer(modifier = Modifier.height(HeroHeight - SheetOverlap))
-
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
-                color = Color.White
-            ) {
-                Column(modifier = Modifier.padding(top = 16.dp, bottom = 140.dp)) {
-                    // Description
-                    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                        SectionHeader(title = "Description")
-                        Spacer(modifier = Modifier.height(24.dp))
-                        ExpandableText(text = ResortDescription)
-                    }
-
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    FacilitiesGrid(
-                        facilities = Facilities,
-                        modifier = Modifier.padding(horizontal = 16.dp)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    0.5f to Color.Transparent,
+                                    1f to Color.Black.copy(alpha = 0.45f)
+                                )
+                            )
                     )
 
-                    Spacer(modifier = Modifier.height(20.dp))
-
-                    SectionHeader(
-                        title = "Gallery",
-                        actionText = "See all",
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        contentPadding = PaddingValues(horizontal = 16.dp)
+                    // Location, title, price, amenities
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .graphicsLayer {
+                                alpha = (1f - scrollState.value / (collapseRangePx * 0.6f))
+                                    .coerceIn(0f, 1f)
+                            }
+                            .padding(start = 16.dp, end = 16.dp, bottom = SheetOverlap + 20.dp)
                     ) {
-                        items(GalleryImages) { imageRes ->
-                            Image(
-                                painter = painterResource(id = imageRes),
-                                contentDescription = "Gallery image",
-                                modifier = Modifier
-                                    .size(width = 164.dp, height = 170.dp)
-                                    .clip(RoundedCornerShape(24.dp)),
-                                contentScale = ContentScale.Crop
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_location_outline),
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(
+                                text = "Banjar Baung, Ubud",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color.White
+                            )
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_arrow_up_right),
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(16.dp)
                             )
                         }
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.Bottom
+                        ) {
+                            Text(
+                                text = "Kayumanis\nJimbaran Estate",
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    fontSize = 24.sp,
+                                    lineHeight = 28.sp,
+                                    fontWeight = FontWeight.W400
+                                ),
+                                color = Color.White
+                            )
+
+                            Row {
+                                Text(
+                                    text = "$340",
+                                    style = MaterialTheme.typography.titleLarge.copy(
+                                        fontSize = 24.sp,
+                                        fontWeight = FontWeight.W400
+                                    ),
+                                    color = PriceColor,
+                                    modifier = Modifier.alignByBaseline()
+                                )
+                                Text(
+                                    text = " / night",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = PriceColor,
+                                    modifier = Modifier.alignByBaseline()
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(18.dp))
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            AmenityBadges.forEach { AmenityBadge(it) }
+                        }
                     }
-
-                    // TEMP: forces the page to be long enough to see the effect. Remove later.
-                    Spacer(modifier = Modifier.height(500.dp))
-                }
-            }
-        }
-
-        // Top bar (pinned)
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .background(Color.White.copy(alpha = progress))
-                .statusBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(50.dp)
-                        .clip(CircleShape)
-                        .background(
-                            lerp(Color.White.copy(alpha = 0.25f), Color(0xFFF3F3F3), progress)
-                        )
-                        .clickable(onClick = onBackClick),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_arrow_back),
-                        contentDescription = "Back",
-                        tint = lerp(Color.White, MaterialTheme.colorScheme.onBackground, progress),
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .size(50.dp)
-                        .clip(CircleShape)
-                        .background(lerp(Color.White, Color(0xFFF3F3F3), progress))
-                        .clickable { isFavorite = !isFavorite },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_heart),
-                        contentDescription = "Favorite",
-                        tint = if (isFavorite) Color(0xFFFF3E3E) else MaterialTheme.colorScheme.outline,
-                        modifier = Modifier.size(24.dp)
-                    )
                 }
             }
 
-            Text(
-                text = "Kayumanis Jimbaran Estate",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            // White sheet
+            Column(
                 modifier = Modifier
-                    .align(Alignment.Center)
-                    .padding(horizontal = 62.dp)
-                    .graphicsLayer { alpha = progress }
-            )
-        }
+                    .fillMaxSize()
+                    .verticalScroll(scrollState)
+            ) {
+                Spacer(modifier = Modifier.height(HeroHeight - SheetOverlap))
 
-        // Floating action bar
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color.White.copy(alpha = 0f), Color.White)
-                    )
-                )
-                .navigationBarsPadding()
-                .padding(start = 24.dp, end = 24.dp, top = 32.dp, bottom = 24.dp)
-        ) {
-            Surface(
-                shape = RoundedCornerShape(36.dp),
-                color = Color(0xCCFFFFFF)
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+                    color = Color.White
+                ) {
+                    Column(modifier = Modifier.padding(top = 16.dp, bottom = 140.dp)) {
+                        // Description
+                        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                            SectionHeader(title = "Description", isLoading = refreshing)
+                            Spacer(modifier = Modifier.height(24.dp))
+                            if (refreshing) {
+                                ShimmerLines(lines = 4)
+                            } else {
+                                ExpandableText(text = ResortDescription)
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(24.dp))
+
+                        FacilitiesGrid(
+                            facilities = Facilities,
+                            isLoading = refreshing,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+
+                        Spacer(modifier = Modifier.height(20.dp))
+
+                        SectionHeader(
+                            title = "Gallery",
+                            actionText = "See all",
+                            isLoading = refreshing,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp)
+                        ) {
+                            items(GalleryImages) { imageRes ->
+                                Box(
+                                    modifier = Modifier
+                                        .size(width = 164.dp, height = 170.dp)
+                                        .clip(RoundedCornerShape(24.dp))
+                                        .shimmer(visible = refreshing, shape = RoundedCornerShape(24.dp))
+                                ) {
+                                    if (!refreshing) {
+                                        Image(
+                                            painter = painterResource(id = imageRes),
+                                            contentDescription = "Gallery image",
+                                            modifier = Modifier.fillMaxSize(),
+                                            contentScale = ContentScale.Crop
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        // TEMP: forces the page to be long enough to see the effect. Remove later.
+                        Spacer(modifier = Modifier.height(500.dp))
+                    }
+                }
+            }
+
+            // Top bar (pinned)
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .background(Color.White.copy(alpha = progress))
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    ActionButton(
-                        text = "Call the hotel",
-                        iconRes = R.drawable.ic_phone_call,
-                        containerColor = Color.White,
-                        contentColor = MaterialTheme.colorScheme.outline,
-                        onClick = onCallClick,
-                        modifier = Modifier.weight(1f)
+                    Box(
+                        modifier = Modifier
+                            .size(50.dp)
+                            .clip(CircleShape)
+                            .background(
+                                lerp(Color.White.copy(alpha = 0.25f), Color(0xFFF3F3F3), progress)
+                            )
+                            .clickable(onClick = onBackClick),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_arrow_back),
+                            contentDescription = "Back",
+                            tint = lerp(Color.White, MaterialTheme.colorScheme.onBackground, progress),
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .size(50.dp)
+                            .clip(CircleShape)
+                            .background(lerp(Color.White, Color(0xFFF3F3F3), progress))
+                            .clickable { isFavorite = !isFavorite },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_heart),
+                            contentDescription = "Favorite",
+                            tint = if (isFavorite) Color(0xFFFF3E3E) else MaterialTheme.colorScheme.outline,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
+
+                Text(
+                    text = "Kayumanis Jimbaran Estate",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(horizontal = 62.dp)
+                        .graphicsLayer { alpha = progress }
+                )
+            }
+
+            // Floating action bar
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.White.copy(alpha = 0f), Color.White)
+                        )
                     )
-                    ActionButton(
-                        text = "Book Now",
-                        iconRes = R.drawable.ic_bag_check,
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = Color.White,
-                        onClick = onBookClick,
-                        modifier = Modifier.weight(1f)
-                    )
+                    .navigationBarsPadding()
+                    .padding(start = 24.dp, end = 24.dp, top = 32.dp, bottom = 24.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(36.dp),
+                    color = Color(0xCCFFFFFF)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        ActionButton(
+                            text = "Call the hotel",
+                            iconRes = R.drawable.ic_phone_call,
+                            containerColor = Color.White,
+                            contentColor = MaterialTheme.colorScheme.outline,
+                            onClick = onCallClick,
+                            modifier = Modifier.weight(1f)
+                        )
+                        ActionButton(
+                            text = "Book Now",
+                            iconRes = R.drawable.ic_bag_check,
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = Color.White,
+                            onClick = onBookClick,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
         }
@@ -421,7 +447,8 @@ private fun AmenityBadge(item: IconLabel) {
 @Composable
 private fun FacilitiesGrid(
     facilities: List<IconLabel>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isLoading: Boolean = false
 ) {
     Column(
         modifier = modifier
@@ -436,7 +463,7 @@ private fun FacilitiesGrid(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                rowItems.forEach { FacilityPill(it, Modifier.weight(1f)) }
+                rowItems.forEach { FacilityPill(it, Modifier.weight(1f), isLoading = isLoading) }
                 if (rowItems.size == 1) Spacer(modifier = Modifier.weight(1f))
             }
         }
@@ -446,13 +473,15 @@ private fun FacilitiesGrid(
 @Composable
 private fun FacilityPill(
     item: IconLabel,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isLoading: Boolean = false
 ) {
     Row(
         modifier = modifier
             .height(50.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(Color.White)
+            .shimmer(visible = isLoading, shape = RoundedCornerShape(16.dp))
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -555,5 +584,13 @@ private fun ExpandableText(
 fun ResortDetailScreenPreview() {
     TraveoTheme {
         ResortDetailScreen()
+    }
+}
+
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+fun ResortDetailScreenLoadingPreview() {
+    TraveoTheme {
+        ResortDetailScreen(isLoading = true)
     }
 }

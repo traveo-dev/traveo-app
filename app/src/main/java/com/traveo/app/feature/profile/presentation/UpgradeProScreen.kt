@@ -43,6 +43,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.traveo.app.R
+import com.traveo.app.core.designsystem.shimmer.ShimmerDefaults
+import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
+import com.traveo.app.core.designsystem.shimmer.shimmerPlaceholder
 import com.traveo.app.core.designsystem.theme.TraveoTheme
 
 private data class PlanOption(
@@ -76,6 +79,8 @@ private val Benefits = listOf(
 
 @Composable
 fun UpgradeProScreen(
+    isLoading: Boolean? = null,
+    onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
     onStartTrialClick: () -> Unit = {}
 ) {
@@ -91,12 +96,18 @@ fun UpgradeProScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
         ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
-            ) {
+            TraveoRefreshBox(
+                isLoading = isLoading,
+                onRefresh = onRefresh,
+                indicatorModifier = Modifier,
+                modifier = Modifier.weight(1f)
+            ) { _ ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
+                ) {
                 // Header
                 Box(modifier = Modifier.fillMaxWidth()) {
                     Box(
@@ -209,6 +220,7 @@ fun UpgradeProScreen(
                         }
                     }
                 }
+            }
             }
 
             // Pinned CTA

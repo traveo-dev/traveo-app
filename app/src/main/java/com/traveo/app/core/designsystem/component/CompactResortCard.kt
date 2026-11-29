@@ -32,6 +32,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.traveo.app.R
+import com.traveo.app.core.designsystem.shimmer.ShimmerDefaults
+import com.traveo.app.core.designsystem.shimmer.shimmer
 import com.traveo.app.core.designsystem.theme.TraveoTheme
 import java.util.Locale
 
@@ -43,6 +45,7 @@ import java.util.Locale
 fun CompactResortCard(
     resort: ResortItem,
     modifier: Modifier = Modifier,
+    isLoading: Boolean = false,
     onClick: () -> Unit = {}
 ) {
     Column(
@@ -50,7 +53,7 @@ fun CompactResortCard(
             .width(232.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
-            .clickable(onClick = onClick)
+            .clickable(enabled = !isLoading, onClick = onClick)
     ) {
         // Image with overlays
         Box(
@@ -58,69 +61,72 @@ fun CompactResortCard(
                 .fillMaxWidth()
                 .height(140.dp)
                 .clip(RoundedCornerShape(24.dp))
+                .shimmer(visible = isLoading, shape = RoundedCornerShape(24.dp))
         ) {
-            Image(
-                painter = painterResource(id = resort.imageRes),
-                contentDescription = resort.name,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
+            if (!isLoading) {
+                Image(
+                    painter = painterResource(id = resort.imageRes),
+                    contentDescription = resort.name,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
 
-            // Location badge
-            Box(
-                modifier = Modifier
-                    .padding(10.dp)
-                    .align(Alignment.TopStart)
-                    .clip(RoundedCornerShape(50))
-                    .background(Color.White)
-                    .padding(horizontal = 12.dp, vertical = 5.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "${resort.city}, ",
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.sp),
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    Text(
-                        text = resort.country,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.sp),
-                        color = MaterialTheme.colorScheme.outline
+                // Location badge
+                Box(
+                    modifier = Modifier
+                        .padding(10.dp)
+                        .align(Alignment.TopStart)
+                        .clip(RoundedCornerShape(50))
+                        .background(Color.White)
+                        .padding(horizontal = 12.dp, vertical = 5.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "${resort.city}, ",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.sp),
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                        Text(
+                            text = resort.country,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.sp),
+                            color = MaterialTheme.colorScheme.outline
+                        )
+                    }
+                }
+
+                // Arrow button
+                Box(
+                    modifier = Modifier
+                        .padding(10.dp)
+                        .align(Alignment.TopEnd)
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(Color.Black),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_arrow_up_right),
+                        contentDescription = "Details",
+                        tint = Color.White,
+                        modifier = Modifier.size(14.dp)
                     )
                 }
-            }
 
-            // Arrow button
-            Box(
-                modifier = Modifier
-                    .padding(10.dp)
-                    .align(Alignment.TopEnd)
-                    .size(28.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_arrow_up_right),
-                    contentDescription = "Details",
-                    tint = Color.White,
-                    modifier = Modifier.size(14.dp)
-                )
-            }
-
-            // Image dots
-            Row(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                repeat(5) { index ->
-                    Box(
-                        modifier = Modifier
-                            .size(4.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = if (index == 0) 1f else 0.6f))
-                    )
+                // Image dots
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    repeat(5) { index ->
+                        Box(
+                            modifier = Modifier
+                                .size(4.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = if (index == 0) 1f else 0.6f))
+                        )
+                    }
                 }
             }
         }
@@ -139,12 +145,16 @@ fun CompactResortCard(
                 ),
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.shimmer(visible = isLoading, shape = ShimmerDefaults.TextShape)
             )
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.shimmer(visible = isLoading, shape = ShimmerDefaults.TextShape)
+            ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_location_outline),
                     contentDescription = "Location",
@@ -181,7 +191,10 @@ fun CompactResortCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Rating
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.shimmer(visible = isLoading, shape = ShimmerDefaults.TextShape)
+                ) {
                     val fullStars = resort.rating.toInt().coerceIn(0, 5)
                     val hasHalfStar = fullStars < 5 && resort.rating - fullStars >= 0.5f
 
@@ -215,7 +228,10 @@ fun CompactResortCard(
                 }
 
                 // Price
-                Row(verticalAlignment = Alignment.Bottom) {
+                Row(
+                    verticalAlignment = Alignment.Bottom,
+                    modifier = Modifier.shimmer(visible = isLoading, shape = ShimmerDefaults.TextShape)
+                ) {
                     Text(
                         text = "From ",
                         style = MaterialTheme.typography.bodyMedium.copy(fontSize = 10.sp),
@@ -244,6 +260,18 @@ fun CompactResortCardPreview() {
     TraveoTheme {
         CompactResortCard(
             resort = SampleResorts[1],
+            modifier = Modifier.padding(16.dp)
+        )
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFFFFFFFF)
+@Composable
+fun CompactResortCardLoadingPreview() {
+    TraveoTheme {
+        CompactResortCard(
+            resort = ResortItem.Placeholder,
+            isLoading = true,
             modifier = Modifier.padding(16.dp)
         )
     }

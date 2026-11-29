@@ -49,6 +49,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.traveo.app.R
+import com.traveo.app.core.designsystem.shimmer.ShimmerDefaults
+import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
+import com.traveo.app.core.designsystem.shimmer.shimmerPlaceholder
 import com.traveo.app.core.designsystem.theme.SuccessGreen
 import com.traveo.app.core.designsystem.theme.TraveoTheme
 
@@ -57,6 +60,8 @@ private val SheetOverlap = 40.dp
 
 @Composable
 fun EventDetailScreen(
+    isLoading: Boolean? = null,
+    onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
     onHowToGetThereClick: () -> Unit = {},
     onEditEventClick: () -> Unit = {}
@@ -68,127 +73,138 @@ fun EventDetailScreen(
         color = MaterialTheme.colorScheme.surfaceVariant
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-            ) {
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    // Hero
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(HeroHeight)
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.resort_alila),
-                            contentDescription = "Warsaw → Kraków",
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
-                        )
-
+            TraveoRefreshBox(
+                isLoading = isLoading,
+                onRefresh = onRefresh,
+                modifier = Modifier.weight(1f)
+            ) { refreshing ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        // Hero
                         Box(
                             modifier = Modifier
-                                .fillMaxSize()
-                                .background(
-                                    Brush.verticalGradient(
-                                        0f to Color.Black.copy(alpha = 0.15f),
-                                        0.5f to Color.Transparent,
-                                        1f to Color.Black.copy(alpha = 0.5f)
-                                    )
-                                )
-                        )
-
-                        Row(
-                            modifier = Modifier
                                 .fillMaxWidth()
-                                .statusBarsPadding()
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                                .height(HeroHeight)
+                                .shimmerPlaceholder(shape = androidx.compose.ui.graphics.RectangleShape)
                         ) {
-                            HeroIconButton(
-                                iconRes = R.drawable.ic_arrow_back,
-                                contentDescription = "Back",
-                                onClick = onBackClick
-                            )
-
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                HeroIconButton(
-                                    iconRes = R.drawable.ic_arrow_up_right,
-                                    contentDescription = "Share",
-                                    onClick = { }
+                            if (!refreshing) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.resort_alila),
+                                    contentDescription = "Warsaw → Kraków",
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Crop
                                 )
-                                HeroIconButton(
-                                    iconRes = R.drawable.ic_more,
-                                    contentDescription = "More",
-                                    onClick = { }
+
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(
+                                            Brush.verticalGradient(
+                                                0f to Color.Black.copy(alpha = 0.15f),
+                                                0.5f to Color.Transparent,
+                                                1f to Color.Black.copy(alpha = 0.5f)
+                                            )
+                                        )
                                 )
                             }
-                        }
 
-                        Column(
-                            modifier = Modifier
-                                .align(Alignment.BottomStart)
-                                .padding(start = 16.dp, end = 16.dp, bottom = SheetOverlap + 24.dp)
-                        ) {
                             Row(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(50))
-                                    .background(Color.Black.copy(alpha = 0.3f))
-                                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                    .fillMaxWidth()
+                                    .statusBarsPadding()
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_plane),
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(14.dp)
+                                HeroIconButton(
+                                    iconRes = R.drawable.ic_arrow_back,
+                                    contentDescription = "Back",
+                                    onClick = onBackClick
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = "Flight · Day 1",
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
-                                    color = Color.White
-                                )
+
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    HeroIconButton(
+                                        iconRes = R.drawable.ic_arrow_up_right,
+                                        contentDescription = "Share",
+                                        onClick = { }
+                                    )
+                                    HeroIconButton(
+                                        iconRes = R.drawable.ic_more,
+                                        contentDescription = "More",
+                                        onClick = { }
+                                    )
+                                }
                             }
 
-                            Spacer(modifier = Modifier.height(8.dp))
+                            if (!refreshing) {
+                                Column(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomStart)
+                                        .padding(start = 16.dp, end = 16.dp, bottom = SheetOverlap + 24.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(50))
+                                            .background(Color.Black.copy(alpha = 0.3f))
+                                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(id = R.drawable.ic_plane),
+                                            contentDescription = null,
+                                            tint = Color.White,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = "Flight · Day 1",
+                                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                                            color = Color.White
+                                        )
+                                    }
 
-                            Text(
-                                text = "Warsaw → Kraków",
-                                style = MaterialTheme.typography.headlineLarge.copy(
-                                    fontSize = 28.sp,
-                                    fontWeight = FontWeight.W500
-                                ),
-                                color = Color.White
-                            )
+                                    Spacer(modifier = Modifier.height(8.dp))
 
-                            Spacer(modifier = Modifier.height(8.dp))
+                                    Text(
+                                        text = "Warsaw → Kraków",
+                                        style = MaterialTheme.typography.headlineLarge.copy(
+                                            fontSize = 28.sp,
+                                            fontWeight = FontWeight.W500
+                                        ),
+                                        color = Color.White
+                                    )
 
-                            Text(
-                                text = "Sat, 12 September · LO 3823",
-                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
-                                color = Color.White.copy(alpha = 0.7f)
-                            )
+                                    Spacer(modifier = Modifier.height(8.dp))
+
+                                    Text(
+                                        text = "Sat, 12 September · LO 3823",
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
+                                        color = Color.White.copy(alpha = 0.7f)
+                                    )
+                                }
+                            }
                         }
-                    }
 
-                    // Sheet
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = HeroHeight - SheetOverlap),
-                        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        // Sheet
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = HeroHeight - SheetOverlap),
+                            shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant
                         ) {
-                            FlightTimesCard()
-                            BoardingPassCard()
-                            CostCard()
-                            LocationCard()
+                            Column(
+                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 16.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                FlightTimesCard()
+                                BoardingPassCard()
+                                CostCard()
+                                LocationCard()
+                            }
                         }
                     }
                 }
@@ -269,13 +285,15 @@ private fun FlightTimesCard() {
                         lineHeight = 28.sp,
                         fontWeight = FontWeight.W500
                     ),
-                    color = MaterialTheme.colorScheme.onBackground
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.shimmerPlaceholder(shape = ShimmerDefaults.TextShape)
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "WAW · Terminal 2",
                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
-                    color = MaterialTheme.colorScheme.outline
+                    color = MaterialTheme.colorScheme.outline,
+                    modifier = Modifier.shimmerPlaceholder(shape = ShimmerDefaults.TextShape)
                 )
             }
 
@@ -324,13 +342,15 @@ private fun FlightTimesCard() {
                         lineHeight = 28.sp,
                         fontWeight = FontWeight.W500
                     ),
-                    color = MaterialTheme.colorScheme.onBackground
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.shimmerPlaceholder(shape = ShimmerDefaults.TextShape)
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "KRK · Terminal 1",
                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
-                    color = MaterialTheme.colorScheme.outline
+                    color = MaterialTheme.colorScheme.outline,
+                    modifier = Modifier.shimmerPlaceholder(shape = ShimmerDefaults.TextShape)
                 )
             }
         }

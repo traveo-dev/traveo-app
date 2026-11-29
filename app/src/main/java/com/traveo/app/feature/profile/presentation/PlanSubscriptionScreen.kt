@@ -36,10 +36,16 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.traveo.app.R
+import com.traveo.app.core.designsystem.shimmer.ShimmerDefaults
+import com.traveo.app.core.designsystem.shimmer.ShimmerTone
+import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
+import com.traveo.app.core.designsystem.shimmer.shimmerPlaceholder
 import com.traveo.app.core.designsystem.theme.TraveoTheme
 
 @Composable
 fun PlanSubscriptionScreen(
+    isLoading: Boolean? = null,
+    onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
     onUpgradeClick: () -> Unit = {},
     onBillingClick: (String) -> Unit = {}
@@ -48,148 +54,165 @@ fun PlanSubscriptionScreen(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.surfaceVariant
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(16.dp),
-        ) {
-            // Header
-            Box(modifier = Modifier.fillMaxWidth()) {
-                CircleIconButton(
-                    iconRes = R.drawable.ic_arrow_back,
-                    contentDescription = "Back",
-                    onClick = onBackClick,
-                    modifier = Modifier.align(Alignment.CenterStart)
-                )
-
-                Text(
-                    text = "Plan & Subscription",
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.W400
-                    ),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.align(Alignment.Center)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(30.dp))
-
-            // Current plan banner
+        TraveoRefreshBox(
+            isLoading = isLoading,
+            onRefresh = onRefresh,
+            modifier = Modifier.fillMaxSize()
+        ) { _ ->
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(MaterialTheme.colorScheme.primary)
-                    .clickable(onClick = onUpgradeClick)
-                    .padding(22.dp)
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(16.dp),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "Free plan",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.W500
-                        ),
-                        color = Color.White
+                // Header
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    CircleIconButton(
+                        iconRes = R.drawable.ic_arrow_back,
+                        contentDescription = "Back",
+                        onClick = onBackClick,
+                        modifier = Modifier.align(Alignment.CenterStart)
                     )
 
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = "Plan & Subscription",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.W400
+                        ),
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+                }
 
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(Color.White.copy(alpha = 0.2f))
-                            .padding(horizontal = 9.dp, vertical = 4.dp)
-                    ) {
+                Spacer(modifier = Modifier.height(30.dp))
+
+                // Current plan banner
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(MaterialTheme.colorScheme.primary)
+                        .clickable(onClick = onUpgradeClick)
+                        .padding(22.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "Current",
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium,
+                            text = "Free plan",
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.W500
                             ),
                             color = Color.White,
-                            maxLines = 1
+                            modifier = Modifier.shimmerPlaceholder(
+                                shape = ShimmerDefaults.TextShape,
+                                tone = ShimmerTone.OnBrand
+                            )
+                        )
+
+                        Spacer(modifier = Modifier.width(10.dp))
+
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(Color.White.copy(alpha = 0.2f))
+                                .shimmerPlaceholder(
+                                    shape = RoundedCornerShape(50),
+                                    tone = ShimmerTone.OnBrand
+                                )
+                                .padding(horizontal = 9.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = "Current",
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium,
+                                ),
+                                color = Color.White,
+                                maxLines = 1
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    Text(
+                        text = "Standard fares, paid cancellation, support within 24 hours.",
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontSize = 14.sp,
+                            lineHeight = 21.sp
+                        ),
+                        color = Color.White.copy(alpha = 0.85f),
+                        modifier = Modifier.shimmerPlaceholder(
+                            shape = ShimmerDefaults.TextShape,
+                            tone = ShimmerTone.OnBrand
+                        )
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // This year
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    SectionLabel(text = "This year")
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        StatCard(
+                            value = "14",
+                            label = "Trips booked",
+                            modifier = Modifier.weight(1f)
+                        )
+                        StatCard(
+                            value = "$312",
+                            label = "You could have saved",
+                            modifier = Modifier.weight(1f)
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(20.dp))
 
-                Text(
-                    text = "Standard fares, paid cancellation, support within 24 hours.",
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontSize = 14.sp,
-                        lineHeight = 21.sp
-                    ),
-                    color = Color.White.copy(alpha = 0.85f)
-                )
-            }
+                // Billing
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    SectionLabel(text = "Billing")
 
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // This year
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                SectionLabel(text = "This year")
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    StatCard(
-                        value = "14",
-                        label = "Trips booked",
-                        modifier = Modifier.weight(1f)
-                    )
-                    StatCard(
-                        value = "$312",
-                        label = "You could have saved",
-                        modifier = Modifier.weight(1f)
-                    )
+                    SettingsCard {
+                        NavigationRow(
+                            title = "Payment method",
+                            value = "Visa ··4821",
+                            onClick = { onBillingClick("Payment method") }
+                        )
+                        RowDivider()
+                        NavigationRow(
+                            title = "Payment history",
+                            onClick = { onBillingClick("Payment history") }
+                        )
+                        RowDivider()
+                        NavigationRow(
+                            title = "Redeem a promo code",
+                            onClick = { onBillingClick("Redeem a promo code") }
+                        )
+                    }
                 }
-            }
 
-            Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(20.dp))
 
-            // Billing
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                SectionLabel(text = "Billing")
+                // Receipts
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    SectionLabel(text = "Receipts")
 
-                SettingsCard {
-                    NavigationRow(
-                        title = "Payment method",
-                        value = "Visa ··4821",
-                        onClick = { onBillingClick("Payment method") }
-                    )
-                    RowDivider()
-                    NavigationRow(
-                        title = "Payment history",
-                        onClick = { onBillingClick("Payment history") }
-                    )
-                    RowDivider()
-                    NavigationRow(
-                        title = "Redeem a promo code",
-                        onClick = { onBillingClick("Redeem a promo code") }
-                    )
-                }
-            }
-
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Receipts
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                SectionLabel(text = "Receipts")
-
-                SettingsCard {
-                    ReceiptRow(title = "Kyiv → Warsaw", date = "12 Aug 2026 · Visa ··4821", price = "$128.40")
-                    RowDivider()
-                    ReceiptRow(title = "Hotel Lumen, Vienna", date = "2 Aug 2026 · Apple Pay", price = "$243.00")
-                    RowDivider()
-                    ReceiptRow(title = "Warsaw → Kyiv", date = "28 Jul 2026 · Visa ··4821", price = "$116.90")
+                    SettingsCard {
+                        ReceiptRow(title = "Kyiv → Warsaw", date = "12 Aug 2026 · Visa ··4821", price = "$128.40")
+                        RowDivider()
+                        ReceiptRow(title = "Hotel Lumen, Vienna", date = "2 Aug 2026 · Apple Pay", price = "$243.00")
+                        RowDivider()
+                        ReceiptRow(title = "Warsaw → Kyiv", date = "28 Jul 2026 · Visa ··4821", price = "$116.90")
+                    }
                 }
             }
         }
@@ -265,14 +288,16 @@ private fun StatCard(
                 lineHeight = 28.sp,
                 fontWeight = FontWeight.W500
             ),
-            color = MaterialTheme.colorScheme.onBackground
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.shimmerPlaceholder(shape = ShimmerDefaults.TextShape)
         )
         Spacer(modifier = Modifier.height(5.dp))
         Text(
             text = label,
             style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
             color = MaterialTheme.colorScheme.outline,
-            maxLines = 1
+            maxLines = 1,
+            modifier = Modifier.shimmerPlaceholder(shape = ShimmerDefaults.TextShape)
         )
     }
 }
@@ -332,13 +357,15 @@ private fun ReceiptRow(
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onBackground
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.shimmerPlaceholder(shape = ShimmerDefaults.TextShape)
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = date,
                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
-                color = MaterialTheme.colorScheme.outline
+                color = MaterialTheme.colorScheme.outline,
+                modifier = Modifier.shimmerPlaceholder(shape = ShimmerDefaults.TextShape)
             )
         }
 
@@ -347,7 +374,8 @@ private fun ReceiptRow(
         Text(
             text = price,
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.W500),
-            color = MaterialTheme.colorScheme.onBackground
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.shimmerPlaceholder(shape = ShimmerDefaults.TextShape)
         )
     }
 }

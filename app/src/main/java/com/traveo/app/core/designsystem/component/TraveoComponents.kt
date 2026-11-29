@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.traveo.app.R
+import com.traveo.app.core.designsystem.shimmer.shimmer
 
 data class CategoryItem(
     val title: String,
@@ -51,7 +52,8 @@ val categoryList = listOf(
 fun CategoryChips(
     selectedIndex: Int,
     onSelected: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isLoading: Boolean = false
 ) {
     LazyRow(
         modifier = modifier,
@@ -60,21 +62,25 @@ fun CategoryChips(
     ) {
         items(categoryList.size) { index ->
             val category = categoryList[index]
-            val isSelected = selectedIndex == index
+            val isSelected = selectedIndex == index && !isLoading
             val contentColor = if (isSelected) Color.White else MaterialTheme.colorScheme.outline
 
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(36.dp))
-                    .background(
-                        if (isSelected) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.surfaceVariant
+                    .then(
+                        if (isLoading) Modifier.shimmer(visible = true, shape = RoundedCornerShape(36.dp))
+                        else Modifier
+                            .background(
+                                if (isSelected) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.surfaceVariant
+                            )
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null // No ripple effect
+                            ) { onSelected(index) }
                     )
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null // No ripple effect
-                    ) { onSelected(index) }
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -83,7 +89,7 @@ fun CategoryChips(
                     Icon(
                         painter = painterResource(id = category.iconRes),
                         contentDescription = category.title,
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(18.dp),
                         tint = contentColor
                     )
                     Text(
@@ -185,7 +191,7 @@ fun TraveoSearchBar(
                     .weight(1f)
                     .fillMaxHeight(),
                 singleLine = true,
-                textStyle = MaterialTheme.typography.bodySmall.copy(
+                textStyle = MaterialTheme.typography.bodyMedium.copy(
                     color = MaterialTheme.colorScheme.onSurface
                 ),
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
@@ -199,7 +205,7 @@ fun TraveoSearchBar(
                         if (query.isEmpty()) {
                             Text(
                                 text = placeholder,
-                                style = MaterialTheme.typography.bodySmall,
+                                style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.outline,
                                 maxLines = 1
                             )

@@ -45,6 +45,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.traveo.app.R
+import com.traveo.app.core.designsystem.shimmer.ShimmerDefaults
+import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
+import com.traveo.app.core.designsystem.shimmer.shimmerPlaceholder
 import com.traveo.app.core.designsystem.theme.SuccessGreen
 import com.traveo.app.core.designsystem.theme.TraveoTheme
 
@@ -77,6 +80,8 @@ private val Documents = listOf(
 
 @Composable
 fun PassengersDocsScreen(
+    isLoading: Boolean? = null,
+    onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
     onAddClick: () -> Unit = {}
 ) {
@@ -84,14 +89,19 @@ fun PassengersDocsScreen(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.surfaceVariant
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(16.dp),
-        ) {
+        TraveoRefreshBox(
+            isLoading = isLoading,
+            onRefresh = onRefresh,
+            modifier = Modifier.fillMaxSize()
+        ) { _ ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(16.dp),
+            ) {
             // Header
             Box(modifier = Modifier.fillMaxWidth()) {
                 CircleIconButton(
@@ -186,6 +196,7 @@ fun PassengersDocsScreen(
                 }
             }
         }
+        }
     }
 }
 
@@ -203,7 +214,8 @@ private fun PassengerRow(passenger: Passenger) {
             contentDescription = passenger.name,
             modifier = Modifier
                 .size(44.dp)
-                .clip(CircleShape),
+                .clip(CircleShape)
+                .shimmerPlaceholder(shape = CircleShape),
             contentScale = ContentScale.Crop
         )
 
@@ -214,7 +226,8 @@ private fun PassengerRow(passenger: Passenger) {
                 Text(
                     text = passenger.name,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onBackground
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.shimmerPlaceholder(shape = ShimmerDefaults.TextShape)
                 )
 
                 if (passenger.badge != null) {
@@ -223,6 +236,7 @@ private fun PassengerRow(passenger: Passenger) {
                         modifier = Modifier
                             .clip(RoundedCornerShape(50))
                             .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.06f))
+                            .shimmerPlaceholder(shape = RoundedCornerShape(50))
                             .padding(horizontal = 8.dp, vertical = 2.dp)
                     ) {
                         Text(
@@ -242,7 +256,8 @@ private fun PassengerRow(passenger: Passenger) {
             Text(
                 text = passenger.details,
                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
-                color = MaterialTheme.colorScheme.outline
+                color = MaterialTheme.colorScheme.outline,
+                modifier = Modifier.shimmerPlaceholder(shape = ShimmerDefaults.TextShape)
             )
         }
 
@@ -312,7 +327,8 @@ private fun DocumentRow(document: TravelDocument) {
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Medium,
                 ),
-                color = MaterialTheme.colorScheme.onBackground
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.shimmerPlaceholder(shape = ShimmerDefaults.TextShape)
             )
 
             Spacer(modifier = Modifier.width(10.dp))
@@ -321,6 +337,7 @@ private fun DocumentRow(document: TravelDocument) {
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
                     .background(badgeColor)
+                    .shimmerPlaceholder(shape = RoundedCornerShape(50))
                     .padding(horizontal = 9.dp, vertical = 4.dp)
             ) {
                 Text(
@@ -342,12 +359,14 @@ private fun DocumentRow(document: TravelDocument) {
             Text(
                 text = document.holder,
                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
-                color = MaterialTheme.colorScheme.outline
+                color = MaterialTheme.colorScheme.outline,
+                modifier = Modifier.shimmerPlaceholder(shape = ShimmerDefaults.TextShape)
             )
             Text(
                 text = document.expires,
                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
-                color = MaterialTheme.colorScheme.outline
+                color = MaterialTheme.colorScheme.outline,
+                modifier = Modifier.shimmerPlaceholder(shape = ShimmerDefaults.TextShape)
             )
         }
     }

@@ -41,6 +41,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.traveo.app.R
+import com.traveo.app.core.designsystem.shimmer.ShimmerDefaults
+import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
+import com.traveo.app.core.designsystem.shimmer.shimmerPlaceholder
 import com.traveo.app.core.designsystem.theme.TraveoTheme
 
 private data class LanguageOption(
@@ -70,6 +73,8 @@ private val Currencies = listOf(
 
 @Composable
 fun LanguageCurrencyScreen(
+    isLoading: Boolean? = null,
+    onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {}
 ) {
     var selectedLanguageIndex by remember { mutableIntStateOf(0) }
@@ -79,14 +84,19 @@ fun LanguageCurrencyScreen(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.surfaceVariant
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(16.dp),
-        ) {
+        TraveoRefreshBox(
+            isLoading = isLoading,
+            onRefresh = onRefresh,
+            modifier = Modifier.fillMaxSize()
+        ) { _ ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(16.dp),
+            ) {
             // Header
             Box(modifier = Modifier.fillMaxWidth()) {
                 CircleIconButton(
@@ -199,6 +209,7 @@ fun LanguageCurrencyScreen(
                 }
             }
         }
+        }
     }
 }
 
@@ -245,7 +256,9 @@ private fun NavigationRow(
             text = title,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier
+                .weight(1f)
+                .shimmerPlaceholder(shape = ShimmerDefaults.TextShape)
         )
 
         if (value != null) {

@@ -6,6 +6,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import com.traveo.app.core.designsystem.shimmer.ShimmerHost
 
 private val LightColorScheme = lightColorScheme(
     primary = PrimaryBlue,
@@ -44,7 +45,8 @@ fun TraveoTheme(
 
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+        typography = Typography
+    ) {
+        ShimmerHost(isDarkTheme = darkTheme, content = content)
+    }
 }

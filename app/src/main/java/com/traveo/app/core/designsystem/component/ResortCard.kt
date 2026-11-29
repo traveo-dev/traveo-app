@@ -33,6 +33,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.traveo.app.R
+import com.traveo.app.core.designsystem.shimmer.ShimmerDefaults
+import com.traveo.app.core.designsystem.shimmer.shimmer
 import com.traveo.app.core.designsystem.theme.TraveoTheme
 import java.util.Locale
 
@@ -45,7 +47,12 @@ data class ResortItem(
     val rating: Float,
     val price: String,
     val features: List<String> = emptyList()
-)
+) {
+    companion object {
+        /** Representative proportions used when rendering loading placeholders. */
+        val Placeholder: ResortItem get() = SampleResorts[0]
+    }
+}
 
 // Mock data shared by Home and Search. Replace with real data later.
 val SampleResorts = listOf(
@@ -85,13 +92,14 @@ val SampleResorts = listOf(
 fun FeaturedResortCard(
     resort: ResortItem,
     modifier: Modifier = Modifier,
+    isLoading: Boolean = false,
     onClick: () -> Unit = {}
 ) {
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(32.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
-            .clickable(onClick = onClick)
+            .clickable(enabled = !isLoading, onClick = onClick)
     ) {
         Column {
             // Image with Overlay Badges
@@ -100,72 +108,75 @@ fun FeaturedResortCard(
                     .fillMaxWidth()
                     .height(254.dp)
                     .clip(RoundedCornerShape(32.dp))
+                    .shimmer(visible = isLoading, shape = RoundedCornerShape(32.dp))
             ) {
-                Image(
-                    painter = painterResource(id = resort.imageRes),
-                    contentDescription = resort.name,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
+                if (!isLoading) {
+                    Image(
+                        painter = painterResource(id = resort.imageRes),
+                        contentDescription = resort.name,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
 
-                // Location Badge
-                Box(
-                    modifier = Modifier
-                        .padding(12.dp)
-                        .align(Alignment.TopStart)
-                        .clip(RoundedCornerShape(50))
-                        .background(Color.White)
-                        .padding(horizontal = 18.dp, vertical = 6.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = "${resort.city}, ",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        Text(
-                            text = resort.country,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.outline
-                        )
-                    }
-                }
-
-                // Action Buttons
-                Row(
-                    modifier = Modifier
-                        .padding(12.dp)
-                        .align(Alignment.TopEnd),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
+                    // Location Badge
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(Color.White),
-                        contentAlignment = Alignment.Center
+                            .padding(12.dp)
+                            .align(Alignment.TopStart)
+                            .clip(RoundedCornerShape(50))
+                            .background(Color.White)
+                            .padding(horizontal = 18.dp, vertical = 6.dp)
                     ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_heart),
-                            contentDescription = "Favorite",
-                            tint = Color(0xFFFF3E3E),
-                            modifier = Modifier.size(20.dp)
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "${resort.city}, ",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                            Text(
+                                text = resort.country,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.outline
+                            )
+                        }
                     }
 
-                    Box(
+                    // Action Buttons
+                    Row(
                         modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(Color.Black),
-                        contentAlignment = Alignment.Center
+                            .padding(12.dp)
+                            .align(Alignment.TopEnd),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_arrow_up_right),
-                            contentDescription = "Details",
-                            tint = Color.White,
-                            modifier = Modifier.size(20.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(Color.White),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_heart),
+                                contentDescription = "Favorite",
+                                tint = Color(0xFFFF3E3E),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(Color.Black),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_arrow_up_right),
+                                contentDescription = "Details",
+                                tint = Color.White,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -183,12 +194,16 @@ fun FeaturedResortCard(
                         fontSize = 24.sp
                     ),
                     color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1
+                    maxLines = 1,
+                    modifier = Modifier.shimmer(visible = isLoading, shape = ShimmerDefaults.TextShape)
                 )
 
                 Spacer(modifier = Modifier.height(6.dp))
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.shimmer(visible = isLoading, shape = ShimmerDefaults.TextShape)
+                ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_location_outline),
                         contentDescription = "Location",
@@ -224,7 +239,10 @@ fun FeaturedResortCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     // Rating
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.shimmer(visible = isLoading, shape = ShimmerDefaults.TextShape)
+                    ) {
                         val fullStars = resort.rating.toInt().coerceIn(0, 5)
                         val hasHalfStar = fullStars < 5 && resort.rating - fullStars >= 0.5f
 
@@ -257,7 +275,10 @@ fun FeaturedResortCard(
                     }
 
                     // Price
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.shimmer(visible = isLoading, shape = ShimmerDefaults.TextShape)
+                    ) {
                         Text(
                             text = "From ",
                             style = MaterialTheme.typography.bodyMedium,
@@ -285,7 +306,7 @@ fun FeaturedResortCard(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        resort.features.forEach { FeatureChip(text = it) }
+                        resort.features.forEach { FeatureChip(text = it, isLoading = isLoading) }
                     }
                 }
             }
@@ -296,12 +317,14 @@ fun FeaturedResortCard(
 @Composable
 fun FeatureChip(
     text: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isLoading: Boolean = false
 ) {
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(32.dp))
             .background(Color(0xFFEFEFEF))
+            .shimmer(visible = isLoading, shape = RoundedCornerShape(32.dp))
             .padding(horizontal = 20.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -322,6 +345,18 @@ fun FeaturedResortCardPreview() {
     TraveoTheme {
         FeaturedResortCard(
             resort = SampleResorts[0],
+            modifier = Modifier.padding(16.dp)
+        )
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFFFFFFFF)
+@Composable
+fun FeaturedResortCardLoadingPreview() {
+    TraveoTheme {
+        FeaturedResortCard(
+            resort = ResortItem.Placeholder,
+            isLoading = true,
             modifier = Modifier.padding(16.dp)
         )
     }

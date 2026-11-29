@@ -42,6 +42,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.traveo.app.R
+import com.traveo.app.core.designsystem.shimmer.ShimmerDefaults
+import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
+import com.traveo.app.core.designsystem.shimmer.shimmer
 import com.traveo.app.core.designsystem.theme.SuccessGreen
 import com.traveo.app.core.designsystem.theme.TraveoTheme
 
@@ -77,6 +80,8 @@ private data class TimelineEvent(
 
 @Composable
 fun TripTimelineScreen(
+    isLoading: Boolean? = null,
+    onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
     onAddEventClick: () -> Unit = {},
     onEventClick: () -> Unit = {}
@@ -132,96 +137,108 @@ fun TripTimelineScreen(
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.surfaceVariant
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .statusBarsPadding()
-                    .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 100.dp), // room for the FAB
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                // Header
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    CircleIconButton(
-                        iconRes = R.drawable.ic_arrow_back,
-                        contentDescription = "Back",
-                        onClick = onBackClick,
-                        modifier = Modifier.align(Alignment.CenterStart)
-                    )
+            TraveoRefreshBox(
+                isLoading = isLoading,
+                onRefresh = onRefresh,
+                modifier = Modifier.fillMaxSize()
+            ) { refreshing ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .statusBarsPadding()
+                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 100.dp), // room for the FAB
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    // Header
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        CircleIconButton(
+                            iconRes = R.drawable.ic_arrow_back,
+                            contentDescription = "Back",
+                            onClick = onBackClick,
+                            modifier = Modifier.align(Alignment.CenterStart)
+                        )
 
-                    Text(
-                        text = "Timeline",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.W400
-                        ),
-                        color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.align(Alignment.Center)
-                    )
+                        Text(
+                            text = "Timeline",
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.W400
+                            ),
+                            color = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.align(Alignment.Center)
+                        )
 
-                    CircleIconButton(
-                        iconRes = R.drawable.ic_filter,
-                        contentDescription = "Filter",
-                        onClick = { },
-                        modifier = Modifier.align(Alignment.CenterEnd)
-                    )
-                }
+                        CircleIconButton(
+                            iconRes = R.drawable.ic_filter,
+                            contentDescription = "Filter",
+                            onClick = { },
+                            modifier = Modifier.align(Alignment.CenterEnd)
+                        )
+                    }
 
-                // Date strip
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    itemsIndexed(TimelineDays) { index, (day, date) ->
-                        val isSelected = selectedDayIndex == index
+                    // Date strip
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        itemsIndexed(TimelineDays) { index, (day, date) ->
+                            val isSelected = selectedDayIndex == index
 
-                        Column(
-                            modifier = Modifier
-                                .size(width = 46.dp, height = 64.dp)
-                                .clip(RoundedCornerShape(24.dp))
-                                .background(if (isSelected) primary else MaterialTheme.colorScheme.surface)
-                                .clickable { selectedDayIndex = index },
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Text(
-                                text = day,
-                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.sp),
-                                color = if (isSelected) Color.White.copy(alpha = 0.8f)
-                                else MaterialTheme.colorScheme.outline
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = date,
-                                style = MaterialTheme.typography.bodyLarge.copy(
-                                    fontWeight = FontWeight.W500,
-                                    fontSize = 18.sp
-                                ),
-                                color = if (isSelected) Color.White else MaterialTheme.colorScheme.onBackground
-                            )
+                            Column(
+                                modifier = Modifier
+                                    .size(width = 46.dp, height = 64.dp)
+                                    .clip(RoundedCornerShape(24.dp))
+                                    .background(if (isSelected) primary else MaterialTheme.colorScheme.surface)
+                                    .clickable { selectedDayIndex = index },
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Text(
+                                    text = day,
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.sp),
+                                    color = if (isSelected) Color.White.copy(alpha = 0.8f)
+                                    else MaterialTheme.colorScheme.outline
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = date,
+                                    style = MaterialTheme.typography.bodyLarge.copy(
+                                        fontWeight = FontWeight.W500,
+                                        fontSize = 18.sp
+                                    ),
+                                    color = if (isSelected) Color.White else MaterialTheme.colorScheme.onBackground
+                                )
+                            }
                         }
                     }
-                }
 
-                // Day header
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Day 1 · Sat, 12 September",
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.W500),
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    Text(
-                        text = "4 events · $312",
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
-                        color = MaterialTheme.colorScheme.outline
-                    )
-                }
+                    // Day header
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Day 1 · Sat, 12 September",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.W500),
+                            color = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.shimmer(visible = refreshing, shape = ShimmerDefaults.TextShape)
+                        )
+                        Text(
+                            text = "4 events · $312",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                            color = MaterialTheme.colorScheme.outline,
+                            modifier = Modifier.shimmer(visible = refreshing, shape = ShimmerDefaults.TextShape)
+                        )
+                    }
 
-                // Events
-                Column {
-                    events.forEach { event ->
-                        TimelineEventItem(event = event, onClick = onEventClick)
+                    // Events
+                    Column {
+                        events.forEach { event ->
+                            TimelineEventItem(
+                                event = event,
+                                isLoading = refreshing,
+                                onClick = onEventClick
+                            )
+                        }
                     }
                 }
             }
@@ -279,6 +296,7 @@ fun TripTimelineScreen(
 @Composable
 private fun TimelineEventItem(
     event: TimelineEvent,
+    isLoading: Boolean = false,
     onClick: () -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -295,12 +313,15 @@ private fun TimelineEventItem(
                         fontWeight = FontWeight.W500,
                         fontSize = 13.sp
                     ),
-                    color = MaterialTheme.colorScheme.onBackground
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.shimmer(visible = isLoading, shape = ShimmerDefaults.TextShape)
                 )
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = event.duration,
                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.sp),
-                    color = MaterialTheme.colorScheme.outline
+                    color = MaterialTheme.colorScheme.outline,
+                    modifier = Modifier.shimmer(visible = isLoading, shape = ShimmerDefaults.TextShape)
                 )
             }
 
@@ -312,7 +333,7 @@ private fun TimelineEventItem(
                     .weight(1f)
                     .clip(RoundedCornerShape(24.dp))
                     .background(MaterialTheme.colorScheme.surface)
-                    .clickable(onClick = onClick)
+                    .clickable(enabled = !isLoading, onClick = onClick)
                     .padding(horizontal = 14.dp, vertical = 14.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -320,7 +341,8 @@ private fun TimelineEventItem(
                         modifier = Modifier
                             .size(40.dp)
                             .clip(CircleShape)
-                            .background(event.accent.copy(alpha = 0.12f)),
+                            .background(event.accent.copy(alpha = 0.12f))
+                            .shimmer(visible = isLoading, shape = CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -338,25 +360,29 @@ private fun TimelineEventItem(
                             text = event.title,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onBackground,
-                            maxLines = 1
+                            maxLines = 1,
+                            modifier = Modifier.shimmer(visible = isLoading, shape = ShimmerDefaults.TextShape)
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = event.subtitle,
                             style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
                             color = MaterialTheme.colorScheme.outline,
-                            maxLines = 1
+                            maxLines = 1,
+                            modifier = Modifier.shimmer(visible = isLoading, shape = ShimmerDefaults.TextShape)
                         )
                     }
 
-                    Spacer(modifier = Modifier.width(10.dp))
+                    if (!isLoading) {
+                        Spacer(modifier = Modifier.width(10.dp))
 
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_chevron_right),
-                        contentDescription = "Details",
-                        tint = MaterialTheme.colorScheme.outline,
-                        modifier = Modifier.size(18.dp)
-                    )
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_chevron_right),
+                            contentDescription = "Details",
+                            tint = MaterialTheme.colorScheme.outline,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
 
                 if (event.tags.isNotEmpty()) {
@@ -368,6 +394,7 @@ private fun TimelineEventItem(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(36.dp))
                                     .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.06f))
+                                    .shimmer(visible = isLoading, shape = RoundedCornerShape(36.dp))
                                     .padding(horizontal = 12.dp, vertical = 8.dp)
                             ) {
                                 Text(
@@ -401,20 +428,25 @@ private fun TimelineEventItem(
 
                 Spacer(modifier = Modifier.width(10.dp))
 
-                Icon(
-                    painter = painterResource(id = event.buffer.iconRes),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.outline,
-                    modifier = Modifier.size(16.dp)
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.shimmer(visible = isLoading, shape = ShimmerDefaults.TextShape)
+                ) {
+                    Icon(
+                        painter = painterResource(id = event.buffer.iconRes),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.outline,
+                        modifier = Modifier.size(16.dp)
+                    )
 
-                Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(10.dp))
 
-                Text(
-                    text = event.buffer.text,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
-                    color = MaterialTheme.colorScheme.outline
-                )
+                    Text(
+                        text = event.buffer.text,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(6.dp))
@@ -451,5 +483,13 @@ private fun CircleIconButton(
 fun TripTimelineScreenPreview() {
     TraveoTheme {
         TripTimelineScreen()
+    }
+}
+
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+fun TripTimelineScreenLoadingPreview() {
+    TraveoTheme {
+        TripTimelineScreen(isLoading = true)
     }
 }

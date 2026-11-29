@@ -47,6 +47,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.traveo.app.R
+import com.traveo.app.core.designsystem.shimmer.ShimmerDefaults
+import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
+import com.traveo.app.core.designsystem.shimmer.shimmer
 import com.traveo.app.core.designsystem.theme.TraveoTheme
 
 // Purple used for initials avatars. The theme has no token for it yet.
@@ -82,6 +85,8 @@ private val AccessRights = listOf(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TripMembersScreen(
+    isLoading: Boolean? = null,
+    onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
     onInviteMoreClick: () -> Unit = {}
 ) {
@@ -98,83 +103,92 @@ fun TripMembersScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
         ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                // Header
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    CircleIconButton(
-                        iconRes = R.drawable.ic_arrow_back,
-                        contentDescription = "Back",
-                        onClick = onBackClick,
-                        modifier = Modifier.align(Alignment.CenterStart)
-                    )
-
-                    Text(
-                        text = "Members",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.W400
-                        ),
-                        color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.align(Alignment.Center)
-                    )
-
-                    CircleIconButton(
-                        iconRes = R.drawable.ic_add,
-                        contentDescription = "Invite",
-                        onClick = onInviteMoreClick,
-                        modifier = Modifier.align(Alignment.CenterEnd)
-                    )
-                }
-
-                Text(
-                    text = "Poland Road Trip · 4 people",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.outline
-                )
-
-                // Members
+            TraveoRefreshBox(
+                isLoading = isLoading,
+                onRefresh = onRefresh,
+                indicatorModifier = Modifier,
+                modifier = Modifier.weight(1f)
+            ) { refreshing ->
                 Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(MaterialTheme.colorScheme.surface)
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    SampleMembers.forEachIndexed { index, member ->
-                        MemberRow(
-                            member = member,
-                            onClick = {
-                                selectedMember = member
-                                activeRole = member.role
-                            }
+                    // Header
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        CircleIconButton(
+                            iconRes = R.drawable.ic_arrow_back,
+                            contentDescription = "Back",
+                            onClick = onBackClick,
+                            modifier = Modifier.align(Alignment.CenterStart)
                         )
 
-                        if (index != SampleMembers.lastIndex) RowDivider()
-                    }
-                }
+                        Text(
+                            text = "Members",
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.W400
+                            ),
+                            color = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.align(Alignment.Center)
+                        )
 
-                // Pending invites
-                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        CircleIconButton(
+                            iconRes = R.drawable.ic_add,
+                            contentDescription = "Invite",
+                            onClick = onInviteMoreClick,
+                            modifier = Modifier.align(Alignment.CenterEnd)
+                        )
+                    }
+
                     Text(
-                        text = "Pending invites",
+                        text = "Poland Road Trip · 4 people",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.outline
+                        color = MaterialTheme.colorScheme.outline,
+                        modifier = Modifier.shimmer(visible = refreshing, shape = ShimmerDefaults.TextShape)
                     )
 
+                    // Members
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(24.dp))
                             .background(MaterialTheme.colorScheme.surface)
                     ) {
-                        PendingInviteRow(email = "maks.i@gmail.com", time = "Sent 2 days ago")
-                        RowDivider()
-                        PendingInviteRow(email = "+48 512 004 118", time = "Sent yesterday")
+                        SampleMembers.forEachIndexed { index, member ->
+                            MemberRow(
+                                member = member,
+                                isLoading = refreshing,
+                                onClick = {
+                                    selectedMember = member
+                                    activeRole = member.role
+                                }
+                            )
+
+                            if (index != SampleMembers.lastIndex) RowDivider()
+                        }
+                    }
+
+                    // Pending invites
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Text(
+                            text = "Pending invites",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.outline
+                        )
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(MaterialTheme.colorScheme.surface)
+                        ) {
+                            PendingInviteRow(email = "maks.i@gmail.com", time = "Sent 2 days ago", isLoading = refreshing)
+                            RowDivider()
+                            PendingInviteRow(email = "+48 512 004 118", time = "Sent yesterday", isLoading = refreshing)
+                        }
                     }
                 }
             }
@@ -277,6 +291,7 @@ fun TripMembersScreen(
 @Composable
 private fun MemberRow(
     member: MemberItem,
+    isLoading: Boolean = false,
     onClick: () -> Unit
 ) {
     val isOwner = member.role == "Owner"
@@ -284,11 +299,11 @@ private fun MemberRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(enabled = !isLoading, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        PersonAvatar(member = member, size = 44.dp)
+        PersonAvatar(member = member, size = 44.dp, isLoading = isLoading)
 
         Spacer(modifier = Modifier.width(12.dp))
 
@@ -297,14 +312,16 @@ private fun MemberRow(
                 text = member.name,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1
+                maxLines = 1,
+                modifier = Modifier.shimmer(visible = isLoading, shape = ShimmerDefaults.TextShape)
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = member.subtitle,
                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
                 color = MaterialTheme.colorScheme.outline,
-                maxLines = 1
+                maxLines = 1,
+                modifier = Modifier.shimmer(visible = isLoading, shape = ShimmerDefaults.TextShape)
             )
         }
 
@@ -317,6 +334,7 @@ private fun MemberRow(
                     if (isOwner) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.06f)
                 )
+                .shimmer(visible = isLoading, shape = RoundedCornerShape(50))
                 .padding(horizontal = 14.dp, vertical = 8.dp)
         ) {
             Text(
@@ -327,21 +345,24 @@ private fun MemberRow(
             )
         }
 
-        Spacer(modifier = Modifier.width(12.dp))
+        if (!isLoading) {
+            Spacer(modifier = Modifier.width(12.dp))
 
-        Icon(
-            painter = painterResource(id = R.drawable.ic_chevron_right),
-            contentDescription = "Edit role",
-            tint = MaterialTheme.colorScheme.outline,
-            modifier = Modifier.size(20.dp)
-        )
+            Icon(
+                painter = painterResource(id = R.drawable.ic_chevron_right),
+                contentDescription = "Edit role",
+                tint = MaterialTheme.colorScheme.outline,
+                modifier = Modifier.size(20.dp)
+            )
+        }
     }
 }
 
 @Composable
 private fun PendingInviteRow(
     email: String,
-    time: String
+    time: String,
+    isLoading: Boolean = false
 ) {
     Row(
         modifier = Modifier
@@ -353,7 +374,8 @@ private fun PendingInviteRow(
             modifier = Modifier
                 .size(44.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.06f)),
+                .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.06f))
+                .shimmer(visible = isLoading, shape = CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -371,13 +393,15 @@ private fun PendingInviteRow(
                 text = email,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1
+                maxLines = 1,
+                modifier = Modifier.shimmer(visible = isLoading, shape = ShimmerDefaults.TextShape)
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = time,
                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
-                color = MaterialTheme.colorScheme.outline
+                color = MaterialTheme.colorScheme.outline,
+                modifier = Modifier.shimmer(visible = isLoading, shape = ShimmerDefaults.TextShape)
             )
         }
 
@@ -387,7 +411,8 @@ private fun PendingInviteRow(
             modifier = Modifier
                 .clip(RoundedCornerShape(50))
                 .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.06f))
-                .clickable { }
+                .shimmer(visible = isLoading, shape = RoundedCornerShape(50))
+                .clickable(enabled = !isLoading) { }
                 .padding(horizontal = 14.dp, vertical = 8.dp)
         ) {
             Text(
@@ -398,16 +423,18 @@ private fun PendingInviteRow(
             )
         }
 
-        Spacer(modifier = Modifier.width(12.dp))
+        if (!isLoading) {
+            Spacer(modifier = Modifier.width(12.dp))
 
-        Icon(
-            painter = painterResource(id = R.drawable.ic_close),
-            contentDescription = "Cancel invite",
-            tint = MaterialTheme.colorScheme.outline,
-            modifier = Modifier
-                .size(20.dp)
-                .clickable { }
-        )
+            Icon(
+                painter = painterResource(id = R.drawable.ic_close),
+                contentDescription = "Cancel invite",
+                tint = MaterialTheme.colorScheme.outline,
+                modifier = Modifier
+                    .size(20.dp)
+                    .clickable { }
+            )
+        }
     }
 }
 
@@ -491,9 +518,17 @@ private fun AccessRightCard(
 @Composable
 private fun PersonAvatar(
     member: MemberItem,
-    size: Dp
+    size: Dp,
+    isLoading: Boolean = false
 ) {
-    if (member.avatarRes != null) {
+    if (isLoading) {
+        Box(
+            modifier = Modifier
+                .size(size)
+                .clip(CircleShape)
+                .shimmer(visible = true, shape = CircleShape)
+        )
+    } else if (member.avatarRes != null) {
         Image(
             painter = painterResource(id = member.avatarRes),
             contentDescription = member.name,
@@ -553,5 +588,13 @@ private fun RowDivider() {
 fun TripMembersScreenPreview() {
     TraveoTheme {
         TripMembersScreen()
+    }
+}
+
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+fun TripMembersScreenLoadingPreview() {
+    TraveoTheme {
+        TripMembersScreen(isLoading = true)
     }
 }

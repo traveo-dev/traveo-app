@@ -97,7 +97,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun TraveoAppNavigation() {
     var mainSelectedTab by rememberSaveable { mutableIntStateOf(0) }
-    val screenStack = remember { mutableStateListOf(Screen.HOME) }
+    val screenStack = remember { mutableStateListOf(Screen.WELCOME) }
     val currentScreen = screenStack.last()
     val context = LocalContext.current
 

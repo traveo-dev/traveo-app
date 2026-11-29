@@ -9,12 +9,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.traveo.app.core.designsystem.shimmer.ShimmerDefaults
+import com.traveo.app.core.designsystem.shimmer.shimmer
 
 @Composable
 fun SectionHeader(
     title: String,
     modifier: Modifier = Modifier,
     actionText: String? = null,
+    isLoading: Boolean = false,
     onActionClick: (() -> Unit)? = null
 ) {
     Row(
@@ -25,15 +28,20 @@ fun SectionHeader(
         Text(
             text = title,
             style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onBackground
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.shimmer(visible = isLoading, shape = ShimmerDefaults.TextShape)
         )
         if (actionText != null) {
             Text(
                 text = actionText,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.outline,
-                modifier = if (onActionClick != null) Modifier.clickable(onClick = onActionClick)
-                else Modifier
+                modifier = Modifier
+                    .shimmer(visible = isLoading, shape = ShimmerDefaults.TextShape)
+                    .then(
+                        if (onActionClick != null && !isLoading) Modifier.clickable(onClick = onActionClick)
+                        else Modifier
+                    )
             )
         }
     }

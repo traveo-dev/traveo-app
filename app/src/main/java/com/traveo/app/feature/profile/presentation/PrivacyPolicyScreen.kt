@@ -42,6 +42,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.traveo.app.R
+import com.traveo.app.core.designsystem.shimmer.ShimmerDefaults
+import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
+import com.traveo.app.core.designsystem.shimmer.shimmerPlaceholder
 import com.traveo.app.core.designsystem.theme.TraveoTheme
 
 private data class PolicySection(
@@ -74,6 +77,8 @@ private val PolicySections = listOf(
 
 @Composable
 fun PrivacyPolicyScreen(
+    isLoading: Boolean? = null,
+    onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
     onDownloadDataClick: () -> Unit = {},
     onDeleteAccountClick: () -> Unit = {}
@@ -85,14 +90,19 @@ fun PrivacyPolicyScreen(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.surfaceVariant
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(16.dp),
-        ) {
+        TraveoRefreshBox(
+            isLoading = isLoading,
+            onRefresh = onRefresh,
+            modifier = Modifier.fillMaxSize()
+        ) { _ ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(16.dp),
+            ) {
             // Header
             Box(modifier = Modifier.fillMaxWidth()) {
                 CircleIconButton(
@@ -154,7 +164,8 @@ fun PrivacyPolicyScreen(
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 fontWeight = FontWeight.Medium,
                             ),
-                            color = MaterialTheme.colorScheme.onBackground
+                            color = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.shimmerPlaceholder(shape = ShimmerDefaults.TextShape)
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
@@ -163,7 +174,8 @@ fun PrivacyPolicyScreen(
                                 lineHeight = 22.sp,
                                 fontSize = 13.sp,
                             ),
-                            color = MaterialTheme.colorScheme.outline
+                            color = MaterialTheme.colorScheme.outline,
+                            modifier = Modifier.shimmerPlaceholder(shape = ShimmerDefaults.TextShape)
                         )
                     }
                 }
@@ -208,6 +220,7 @@ fun PrivacyPolicyScreen(
                     onClick = onDeleteAccountClick
                 )
             }
+        }
         }
     }
 }
