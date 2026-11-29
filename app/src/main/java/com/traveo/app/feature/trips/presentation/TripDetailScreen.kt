@@ -1,6 +1,8 @@
 package com.traveo.app.feature.trips.presentation
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -10,12 +12,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -27,8 +31,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -37,9 +43,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -53,6 +64,7 @@ import com.traveo.app.core.designsystem.theme.TraveoTheme
 
 private val HeroHeight = 300.dp
 private val SheetOverlap = 40.dp
+private val TopBarHeight = 74.dp // 50dp button + 12dp vertical padding top and bottom
 
 private val TripTabs = listOf("Overview", "Timeline", "Map", "Budget")
 
@@ -80,72 +92,41 @@ fun TripDetailScreen(
     onEventClick: () -> Unit = {}
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedDayIndex by remember { mutableIntStateOf(0) }
+    var selectedBudgetFilterIndex by remember { mutableIntStateOf(0) }
+    var showAddEventSheet by remember { mutableStateOf(false) }
+
+    val scrollState = rememberScrollState()
+    val density = LocalDensity.current
+    val statusBarPx = WindowInsets.statusBars.getTop(density)
+    val collapseRangePx = with(density) {
+        (HeroHeight - SheetOverlap - TopBarHeight).toPx()
+    } - statusBarPx
+
+    // 0f = hero expanded, 1f = sheet collapsed to top bar
+    val progress by remember {
+        derivedStateOf { (scrollState.value / collapseRangePx).coerceIn(0f, 1f) }
+    }
+
+    val primary = MaterialTheme.colorScheme.primary
+    val surfaceVariant = MaterialTheme.colorScheme.surfaceVariant
 
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.surfaceVariant
+        color = surfaceVariant
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            when (selectedTab) {
-                0 -> TripOverviewContent(
-                    isLoading = isLoading,
-                    onRefresh = onRefresh,
-                    onBackClick = onBackClick,
-                    onMembersClick = onMembersClick,
-                    onTabSelected = { selectedTab = it },
-                    onEventClick = onEventClick
-                )
-                1 -> TripTimelineScreen(
-                    isLoading = isLoading,
-                    onRefresh = onRefresh,
-                    onBackClick = { selectedTab = 0 },
-                    onAddEventClick = onAddEventClick,
-                    onEventClick = onEventClick
-                )
-                2 -> TripMapScreen(
-                    isLoading = isLoading,
-                    onRefresh = onRefresh,
-                    onBackClick = { selectedTab = 0 },
-                    onBuildRouteClick = onEventClick
-                )
-                3 -> TripBudgetScreen(
-                    isLoading = isLoading,
-                    onRefresh = onRefresh,
-                    onBackClick = { selectedTab = 0 },
-                    onAddExpenseClick = onAddExpenseClick
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun TripOverviewContent(
-    isLoading: Boolean?,
-    onRefresh: (() -> Unit)?,
-    onBackClick: () -> Unit,
-    onMembersClick: () -> Unit,
-    onTabSelected: (Int) -> Unit,
-    onEventClick: () -> Unit
-) {
-    val primary = MaterialTheme.colorScheme.primary
-
-    TraveoRefreshBox(
-        isLoading = isLoading,
-        onRefresh = onRefresh,
-        modifier = Modifier.fillMaxSize()
-    ) { refreshing ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-        ) {
-            Box(modifier = Modifier.fillMaxWidth()) {
-                // Hero
+        TraveoRefreshBox(
+            isLoading = isLoading,
+            onRefresh = onRefresh,
+            modifier = Modifier.fillMaxSize()
+        ) { refreshing ->
+            Box(modifier = Modifier.fillMaxSize()) {
+                // Parallax Hero (behind the sheet)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(HeroHeight)
+                        .graphicsLayer { translationY = -scrollState.value * 0.5f }
                         .shimmer(visible = refreshing, shape = RectangleShape)
                 ) {
                     if (!refreshing) {
@@ -166,33 +147,15 @@ private fun TripOverviewContent(
                                     )
                                 )
                         )
-                    }
 
-                    // Top buttons
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .statusBarsPadding()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        HeroIconButton(
-                            iconRes = R.drawable.ic_arrow_back,
-                            contentDescription = "Back",
-                            onClick = onBackClick
-                        )
-                        HeroIconButton(
-                            iconRes = R.drawable.ic_more,
-                            contentDescription = "More",
-                            onClick = { }
-                        )
-                    }
-
-                    // Location, title, chips
-                    if (!refreshing) {
+                        // Location, title, chips
                         Column(
                             modifier = Modifier
                                 .align(Alignment.BottomStart)
+                                .graphicsLayer {
+                                    alpha = (1f - scrollState.value / (collapseRangePx * 0.6f))
+                                        .coerceIn(0f, 1f)
+                                }
                                 .padding(start = 16.dp, end = 16.dp, bottom = SheetOverlap + 20.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -258,62 +221,247 @@ private fun TripOverviewContent(
                     }
                 }
 
-                // Sheet
-                Surface(
+                // Scrollable Sheet with persistent tab chips + switched tab content
+                Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = HeroHeight - SheetOverlap),
-                    shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant
+                        .fillMaxSize()
+                        .verticalScroll(scrollState)
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .navigationBarsPadding()
-                            .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    Spacer(modifier = Modifier.height(HeroHeight - SheetOverlap))
+
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+                        color = surfaceVariant
                     ) {
-                        // Tabs
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TripTabs.forEachIndexed { index, title ->
-                                val isSelected = index == 0
+                        Column(
+                            modifier = Modifier
+                                .navigationBarsPadding()
+                                .padding(
+                                    start = 16.dp,
+                                    end = 16.dp,
+                                    top = 20.dp,
+                                    bottom = if (selectedTab == 1 || selectedTab == 3) 108.dp else 24.dp
+                                ),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            // Tabs
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TripTabs.forEachIndexed { index, title ->
+                                    val isSelected = selectedTab == index
 
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(50))
-                                        .background(if (isSelected) primary else MaterialTheme.colorScheme.surface)
-                                        .clickable { onTabSelected(index) }
-                                        .padding(horizontal = 16.dp, vertical = 10.dp)
-                                ) {
-                                    Text(
-                                        text = title,
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
-                                        color = if (isSelected) Color.White else MaterialTheme.colorScheme.outline,
-                                        maxLines = 1
-                                    )
-                                }
-                            }
-                        }
-
-                        NextFlightCard(isLoading = refreshing, onClick = onEventClick)
-
-                        // Widgets
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            OverviewWidgets.chunked(2).forEach { rowItems ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    rowItems.forEach { widget ->
-                                        WidgetCard(
-                                            widget = widget,
-                                            isLoading = refreshing,
-                                            modifier = Modifier.weight(1f)
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(50))
+                                            .background(if (isSelected) primary else MaterialTheme.colorScheme.surface)
+                                            .clickable { selectedTab = index }
+                                            .padding(horizontal = 16.dp, vertical = 10.dp)
+                                    ) {
+                                        Text(
+                                            text = title,
+                                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                                            color = if (isSelected) Color.White else MaterialTheme.colorScheme.outline,
+                                            maxLines = 1
                                         )
                                     }
                                 }
                             }
+
+                            Crossfade(
+                                targetState = selectedTab,
+                                animationSpec = tween(durationMillis = 200),
+                                label = "trip_tab_crossfade"
+                            ) { tab ->
+                                when (tab) {
+                                    0 -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                        NextFlightCard(isLoading = refreshing, onClick = onEventClick)
+
+                                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                            OverviewWidgets.chunked(2).forEach { rowItems ->
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                                ) {
+                                                    rowItems.forEach { widget ->
+                                                        WidgetCard(
+                                                            widget = widget,
+                                                            isLoading = refreshing,
+                                                            modifier = Modifier.weight(1f)
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    1 -> TripTimelineTabContent(
+                                        isLoading = refreshing,
+                                        selectedDayIndex = selectedDayIndex,
+                                        onDaySelected = { selectedDayIndex = it },
+                                        onEventClick = onEventClick
+                                    )
+                                    2 -> TripMapTabContent(
+                                        isLoading = refreshing,
+                                        onBuildRouteClick = onEventClick
+                                    )
+                                    3 -> TripBudgetTabContent(
+                                        isLoading = refreshing,
+                                        selectedFilterIndex = selectedBudgetFilterIndex,
+                                        onFilterSelected = { selectedBudgetFilterIndex = it }
+                                    )
+                                }
+                            }
                         }
                     }
+                }
+
+                // Pinned collapsing top bar (back button + header title appear smoothly on scroll up)
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .background(surfaceVariant.copy(alpha = progress))
+                        .statusBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(50.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    lerp(
+                                        Color.White.copy(alpha = 0.25f),
+                                        MaterialTheme.colorScheme.surface,
+                                        progress
+                                    )
+                                )
+                                .clickable(onClick = onBackClick),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_arrow_back),
+                                contentDescription = "Back",
+                                tint = lerp(Color.White, MaterialTheme.colorScheme.onBackground, progress),
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .size(50.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    lerp(
+                                        Color.White.copy(alpha = 0.25f),
+                                        MaterialTheme.colorScheme.surface,
+                                        progress
+                                    )
+                                )
+                                .clickable { },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_more),
+                                contentDescription = "More",
+                                tint = lerp(Color.White, MaterialTheme.colorScheme.onBackground, progress),
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = "Poland Road Trip",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.W400
+                        ),
+                        color = MaterialTheme.colorScheme.onBackground,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(horizontal = 62.dp)
+                            .graphicsLayer { alpha = progress }
+                    )
+                }
+
+                // Contextual bottom actions for Timeline (FAB) and Budget ("Add expense")
+                if (selectedTab == 1) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .navigationBarsPadding()
+                            .padding(bottom = 24.dp, end = 16.dp)
+                            .size(56.dp)
+                            .clip(CircleShape)
+                            .background(primary)
+                            .clickable { showAddEventSheet = true },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_add),
+                            contentDescription = "Add event",
+                            tint = Color.White,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                } else if (selectedTab == 3) {
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .navigationBarsPadding()
+                            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
+                            .fillMaxWidth()
+                            .height(56.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(primary)
+                            .clickable(onClick = onAddExpenseClick),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_add),
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Add expense",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = Color.White
+                        )
+                    }
+                }
+
+                if (showAddEventSheet) {
+                    AddEventBottomSheet(
+                        onDismiss = { showAddEventSheet = false },
+                        onSelectTransport = {
+                            showAddEventSheet = false
+                            onAddEventClick()
+                        },
+                        onSelectStay = {
+                            showAddEventSheet = false
+                            onAddEventClick()
+                        },
+                        onSelectActivity = {
+                            showAddEventSheet = false
+                            onAddEventClick()
+                        },
+                        onSelectFood = {
+                            showAddEventSheet = false
+                            onAddEventClick()
+                        },
+                        onScanTicket = {
+                            showAddEventSheet = false
+                            onAddEventClick()
+                        }
+                    )
                 }
             }
         }

@@ -511,6 +511,163 @@ private fun MapBackdrop(modifier: Modifier = Modifier) {
     }
 }
 
+@Composable
+internal fun TripMapTabContent(
+    isLoading: Boolean,
+    onBuildRouteClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var selectedDayIndex by remember { mutableIntStateOf(1) }
+    var activeStop by remember { mutableIntStateOf(2) }
+    val primary = MaterialTheme.colorScheme.primary
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            itemsIndexed(MapFilterDays) { index, title ->
+                val isSelected = selectedDayIndex == index && !isLoading
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(if (isSelected) primary else MaterialTheme.colorScheme.surface)
+                        .shimmerPlaceholder(shape = RoundedCornerShape(50))
+                        .clickable(enabled = !isLoading) { selectedDayIndex = index }
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                        color = if (isSelected) Color.White else MaterialTheme.colorScheme.outline,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+
+        // Interactive map preview card
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(260.dp)
+                .clip(RoundedCornerShape(24.dp))
+                .shimmerPlaceholder(shape = RoundedCornerShape(24.dp))
+        ) {
+            if (!isLoading) {
+                MapBackdrop(modifier = Modifier.fillMaxSize())
+
+                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                    RouteStops.forEach { stop ->
+                        val isActive = stop.number == activeStop
+                        val markerSize = if (isActive) 36.dp else 32.dp
+
+                        Box(
+                            modifier = Modifier
+                                .offset(
+                                    x = maxWidth * stop.x - markerSize / 2,
+                                    y = maxHeight * stop.y - markerSize / 2
+                                )
+                                .size(markerSize)
+                                .clip(CircleShape)
+                                .background(if (isActive) primary else MaterialTheme.colorScheme.surface)
+                                .border(
+                                    width = if (isActive) 3.dp else 2.dp,
+                                    color = if (isActive) MaterialTheme.colorScheme.surface else primary,
+                                    shape = CircleShape
+                                )
+                                .clickable { activeStop = stop.number },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = stop.number.toString(),
+                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                                color = if (isActive) Color.White else primary
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(MaterialTheme.colorScheme.surface)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = "Day 1 · 4 stops",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.shimmerPlaceholder(shape = ShimmerDefaults.TextShape)
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "12.4 km · 2h 40m on the move",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                        color = MaterialTheme.colorScheme.outline,
+                        modifier = Modifier.shimmerPlaceholder(shape = ShimmerDefaults.TextShape)
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(primary)
+                        .shimmerPlaceholder(shape = RoundedCornerShape(50))
+                        .clickable(enabled = !isLoading) { }
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                ) {
+                    Text(
+                        text = "Optimise",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                        color = Color.White
+                    )
+                }
+            }
+
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                items(StopCards) { stop ->
+                    StopCard(stop = stop)
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp)
+                    .clip(RoundedCornerShape(32.dp))
+                    .background(primary)
+                    .clickable(enabled = !isLoading, onClick = onBuildRouteClick),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_route),
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Build route between stops",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Color.White
+                )
+            }
+        }
+    }
+}
+
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
 fun TripMapScreenPreview() {

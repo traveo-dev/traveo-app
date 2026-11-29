@@ -134,271 +134,11 @@ fun TripBudgetScreen(
                         )
                     }
 
-                    // Hero card
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(MaterialTheme.colorScheme.onBackground)
-                            .padding(18.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column {
-                                Text(
-                                    text = "$760.00",
-                                    style = MaterialTheme.typography.headlineLarge.copy(
-                                        fontSize = 32.sp,
-                                        lineHeight = 40.sp,
-                                        fontWeight = FontWeight.W500
-                                    ),
-                                    color = Color.White,
-                                    modifier = Modifier.shimmer(
-                                        visible = refreshing,
-                                        shape = ShimmerDefaults.TextShape,
-                                        tone = ShimmerTone.OnDark
-                                    )
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = "left of $2,000 trip budget",
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
-                                    color = MaterialTheme.colorScheme.outline,
-                                    modifier = Modifier.shimmer(
-                                        visible = refreshing,
-                                        shape = ShimmerDefaults.TextShape,
-                                        tone = ShimmerTone.OnDark
-                                    )
-                                )
-                            }
-
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(50))
-                                    .background(Color.White.copy(alpha = 0.1f))
-                                    .shimmer(
-                                        visible = refreshing,
-                                        shape = RoundedCornerShape(50),
-                                        tone = ShimmerTone.OnDark
-                                    )
-                                    .padding(horizontal = 14.dp, vertical = 9.dp)
-                            ) {
-                                Text(
-                                    text = "62% used",
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
-                                    color = Color.White.copy(alpha = 0.8f),
-                                    maxLines = 1
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        // Progress
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(6.dp)
-                                .clip(RoundedCornerShape(50))
-                                .background(Color.White.copy(alpha = 0.1f))
-                                .shimmer(
-                                    visible = refreshing,
-                                    shape = RoundedCornerShape(50),
-                                    tone = ShimmerTone.OnDark
-                                )
-                        ) {
-                            if (!refreshing) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxHeight()
-                                        .fillMaxWidth(0.62f)
-                                        .clip(RoundedCornerShape(50))
-                                        .background(primary)
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        // Stats
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            BudgetStatTile(label = "Spent", value = "$1,240", isLoading = refreshing, modifier = Modifier.weight(1f))
-                            BudgetStatTile(label = "Per person", value = "$310", isLoading = refreshing, modifier = Modifier.weight(1f))
-                            BudgetStatTile(label = "Days left", value = "5", isLoading = refreshing, modifier = Modifier.weight(1f))
-                        }
-                    }
-
-                    // Filter chips
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        itemsIndexed(BudgetFilters) { index, title ->
-                            val isSelected = selectedFilterIndex == index && !refreshing
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(50))
-                                    .background(if (isSelected) primary else MaterialTheme.colorScheme.surface)
-                                    .shimmer(visible = refreshing, shape = RoundedCornerShape(50))
-                                    .clickable(enabled = !refreshing) { selectedFilterIndex = index }
-                                    .padding(horizontal = 14.dp, vertical = 9.dp)
-                            ) {
-                                Text(
-                                    text = title,
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
-                                    color = if (isSelected) Color.White else MaterialTheme.colorScheme.outline,
-                                    maxLines = 1
-                                )
-                            }
-                        }
-                    }
-
-                    // Categories
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(MaterialTheme.colorScheme.surface)
-                    ) {
-                        categories.forEachIndexed { index, category ->
-                            BudgetCategoryRow(category = category, isLoading = refreshing)
-
-                            if (index != categories.lastIndex) {
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(horizontal = 16.dp),
-                                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.06f)
-                                )
-                            }
-                        }
-                    }
-
-                    // Who owes whom
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(
-                            text = "Who owes whom",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.outline
-                        )
-
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(24.dp))
-                                .background(MaterialTheme.colorScheme.surface)
-                        ) {
-                            // Kate owes you
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Avatar(avatarRes = R.drawable.img_profile_logo, size = 44, isLoading = refreshing)
-
-                                Spacer(modifier = Modifier.width(12.dp))
-
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "Kate owes you",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onBackground,
-                                        modifier = Modifier.shimmer(visible = refreshing, shape = ShimmerDefaults.TextShape)
-                                    )
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = "for the hotel and taxi",
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
-                                        color = MaterialTheme.colorScheme.outline,
-                                        modifier = Modifier.shimmer(visible = refreshing, shape = ShimmerDefaults.TextShape)
-                                    )
-                                }
-
-                                Column(horizontalAlignment = Alignment.End) {
-                                    Text(
-                                        text = "$142.00",
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.W500),
-                                        color = SuccessGreen,
-                                        modifier = Modifier.shimmer(visible = refreshing, shape = ShimmerDefaults.TextShape)
-                                    )
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(50))
-                                            .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.06f))
-                                            .shimmer(visible = refreshing, shape = RoundedCornerShape(50))
-                                            .clickable(enabled = !refreshing) { }
-                                            .padding(horizontal = 14.dp, vertical = 9.dp)
-                                    ) {
-                                        Text(
-                                            text = "Remind",
-                                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
-                                            color = MaterialTheme.colorScheme.outline
-                                        )
-                                    }
-                                }
-                            }
-
-                            HorizontalDivider(
-                                modifier = Modifier.padding(horizontal = 0.dp),
-                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.06f)
-                            )
-
-                            // You owe Denys
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Avatar(avatarRes = R.drawable.img_profile_logo, size = 48, isLoading = refreshing)
-
-                                Spacer(modifier = Modifier.width(12.dp))
-
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "You owe Denys",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onBackground,
-                                        modifier = Modifier.shimmer(visible = refreshing, shape = ShimmerDefaults.TextShape)
-                                    )
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = "for dinner and tickets",
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
-                                        color = MaterialTheme.colorScheme.outline,
-                                        modifier = Modifier.shimmer(visible = refreshing, shape = ShimmerDefaults.TextShape)
-                                    )
-                                }
-
-                                Column(horizontalAlignment = Alignment.End) {
-                                    Text(
-                                        text = "$38.50",
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.W500),
-                                        color = MaterialTheme.colorScheme.error,
-                                        modifier = Modifier.shimmer(visible = refreshing, shape = ShimmerDefaults.TextShape)
-                                    )
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(50))
-                                            .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.06f))
-                                            .shimmer(visible = refreshing, shape = RoundedCornerShape(50))
-                                            .clickable(enabled = !refreshing) { }
-                                            .padding(horizontal = 14.dp, vertical = 9.dp)
-                                    ) {
-                                        Text(
-                                            text = "Settle up",
-                                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
-                                            color = MaterialTheme.colorScheme.outline
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    TripBudgetTabContent(
+                        isLoading = refreshing,
+                        selectedFilterIndex = selectedFilterIndex,
+                        onFilterSelected = { selectedFilterIndex = it }
+                    )
                 }
             }
         }
@@ -429,6 +169,295 @@ fun TripBudgetScreen(
                 style = MaterialTheme.typography.bodyLarge,
                 color = Color.White
             )
+        }
+    }
+}
+
+@Composable
+internal fun TripBudgetTabContent(
+    isLoading: Boolean,
+    selectedFilterIndex: Int,
+    onFilterSelected: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val primary = MaterialTheme.colorScheme.primary
+    val categories = remember(primary) {
+        listOf(
+            BudgetCategory(R.drawable.ic_bed, "Stays", "3 bookings", 620, SuccessGreen),
+            BudgetCategory(R.drawable.ic_car, "Transport", "7 expenses", 318, primary),
+            BudgetCategory(R.drawable.ic_food, "Food", "12 expenses", 196, FoodOrange),
+            BudgetCategory(R.drawable.ic_ticket, "Activities", "4 tickets", 106, ActivitiesPurple)
+        )
+    }
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        // Hero card
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(MaterialTheme.colorScheme.onBackground)
+                .padding(18.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = "$760.00",
+                        style = MaterialTheme.typography.headlineLarge.copy(
+                            fontSize = 32.sp,
+                            lineHeight = 40.sp,
+                            fontWeight = FontWeight.W500
+                        ),
+                        color = Color.White,
+                        modifier = Modifier.shimmer(
+                            visible = isLoading,
+                            shape = ShimmerDefaults.TextShape,
+                            tone = ShimmerTone.OnDark
+                        )
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "left of $2,000 trip budget",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                        color = MaterialTheme.colorScheme.outline,
+                        modifier = Modifier.shimmer(
+                            visible = isLoading,
+                            shape = ShimmerDefaults.TextShape,
+                            tone = ShimmerTone.OnDark
+                        )
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(Color.White.copy(alpha = 0.1f))
+                        .shimmer(
+                            visible = isLoading,
+                            shape = RoundedCornerShape(50),
+                            tone = ShimmerTone.OnDark
+                        )
+                        .padding(horizontal = 14.dp, vertical = 9.dp)
+                ) {
+                    Text(
+                        text = "62% used",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                        color = Color.White.copy(alpha = 0.8f),
+                        maxLines = 1
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Progress
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(Color.White.copy(alpha = 0.1f))
+                    .shimmer(
+                        visible = isLoading,
+                        shape = RoundedCornerShape(50),
+                        tone = ShimmerTone.OnDark
+                    )
+            ) {
+                if (!isLoading) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .fillMaxWidth(0.62f)
+                            .clip(RoundedCornerShape(50))
+                            .background(primary)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Stats
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                BudgetStatTile(label = "Spent", value = "$1,240", isLoading = isLoading, modifier = Modifier.weight(1f))
+                BudgetStatTile(label = "Per person", value = "$310", isLoading = isLoading, modifier = Modifier.weight(1f))
+                BudgetStatTile(label = "Days left", value = "5", isLoading = isLoading, modifier = Modifier.weight(1f))
+            }
+        }
+
+        // Filter chips
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            itemsIndexed(BudgetFilters) { index, title ->
+                val isSelected = selectedFilterIndex == index && !isLoading
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(if (isSelected) primary else MaterialTheme.colorScheme.surface)
+                        .shimmer(visible = isLoading, shape = RoundedCornerShape(50))
+                        .clickable(enabled = !isLoading) { onFilterSelected(index) }
+                        .padding(horizontal = 14.dp, vertical = 9.dp)
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                        color = if (isSelected) Color.White else MaterialTheme.colorScheme.outline,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+
+        // Categories
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(MaterialTheme.colorScheme.surface)
+        ) {
+            categories.forEachIndexed { index, category ->
+                BudgetCategoryRow(category = category, isLoading = isLoading)
+
+                if (index != categories.lastIndex) {
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.06f)
+                    )
+                }
+            }
+        }
+
+        // Who owes whom
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                text = "Who owes whom",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.outline
+            )
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+            ) {
+                // Kate owes you
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Avatar(avatarRes = R.drawable.img_profile_logo, size = 44, isLoading = isLoading)
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Kate owes you",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.shimmer(visible = isLoading, shape = ShimmerDefaults.TextShape)
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "for the hotel and taxi",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                            color = MaterialTheme.colorScheme.outline,
+                            modifier = Modifier.shimmer(visible = isLoading, shape = ShimmerDefaults.TextShape)
+                        )
+                    }
+
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            text = "$142.00",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.W500),
+                            color = SuccessGreen,
+                            modifier = Modifier.shimmer(visible = isLoading, shape = ShimmerDefaults.TextShape)
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.06f))
+                                .shimmer(visible = isLoading, shape = RoundedCornerShape(50))
+                                .clickable(enabled = !isLoading) { }
+                                .padding(horizontal = 14.dp, vertical = 9.dp)
+                        ) {
+                            Text(
+                                text = "Remind",
+                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                                color = MaterialTheme.colorScheme.outline
+                            )
+                        }
+                    }
+                }
+
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 0.dp),
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.06f)
+                )
+
+                // You owe Denys
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Avatar(avatarRes = R.drawable.img_profile_logo, size = 48, isLoading = isLoading)
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "You owe Denys",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.shimmer(visible = isLoading, shape = ShimmerDefaults.TextShape)
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "for dinner and tickets",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                            color = MaterialTheme.colorScheme.outline,
+                            modifier = Modifier.shimmer(visible = isLoading, shape = ShimmerDefaults.TextShape)
+                        )
+                    }
+
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            text = "$38.50",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.W500),
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.shimmer(visible = isLoading, shape = ShimmerDefaults.TextShape)
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.06f))
+                                .shimmer(visible = isLoading, shape = RoundedCornerShape(50))
+                                .clickable(enabled = !isLoading) { }
+                                .padding(horizontal = 14.dp, vertical = 9.dp)
+                        ) {
+                            Text(
+                                text = "Settle up",
+                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                                color = MaterialTheme.colorScheme.outline
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }

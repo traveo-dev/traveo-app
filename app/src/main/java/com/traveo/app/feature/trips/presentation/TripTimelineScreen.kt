@@ -177,69 +177,13 @@ fun TripTimelineScreen(
                         )
                     }
 
-                    // Date strip
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        itemsIndexed(TimelineDays) { index, (day, date) ->
-                            val isSelected = selectedDayIndex == index
-
-                            Column(
-                                modifier = Modifier
-                                    .size(width = 46.dp, height = 64.dp)
-                                    .clip(RoundedCornerShape(24.dp))
-                                    .background(if (isSelected) primary else MaterialTheme.colorScheme.surface)
-                                    .clickable { selectedDayIndex = index },
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Text(
-                                    text = day,
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.sp),
-                                    color = if (isSelected) Color.White.copy(alpha = 0.8f)
-                                    else MaterialTheme.colorScheme.outline
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = date,
-                                    style = MaterialTheme.typography.bodyLarge.copy(
-                                        fontWeight = FontWeight.W500,
-                                        fontSize = 18.sp
-                                    ),
-                                    color = if (isSelected) Color.White else MaterialTheme.colorScheme.onBackground
-                                )
-                            }
-                        }
-                    }
-
-                    // Day header
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Day 1 · Sat, 12 September",
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.W500),
-                            color = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.shimmer(visible = refreshing, shape = ShimmerDefaults.TextShape)
-                        )
-                        Text(
-                            text = "4 events · $312",
-                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
-                            color = MaterialTheme.colorScheme.outline,
-                            modifier = Modifier.shimmer(visible = refreshing, shape = ShimmerDefaults.TextShape)
-                        )
-                    }
-
-                    // Events
-                    Column {
-                        events.forEach { event ->
-                            TimelineEventItem(
-                                event = event,
-                                isLoading = refreshing,
-                                onClick = onEventClick
-                            )
-                        }
-                    }
+                    // Date strip + day header + events
+                    TripTimelineTabContent(
+                        isLoading = refreshing,
+                        selectedDayIndex = selectedDayIndex,
+                        onDaySelected = { selectedDayIndex = it },
+                        onEventClick = onEventClick
+                    )
                 }
             }
         }
@@ -289,6 +233,129 @@ fun TripTimelineScreen(
                     onAddEventClick()
                 }
             )
+        }
+    }
+}
+
+@Composable
+internal fun TripTimelineTabContent(
+    isLoading: Boolean,
+    selectedDayIndex: Int,
+    onDaySelected: (Int) -> Unit,
+    onEventClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val primary = MaterialTheme.colorScheme.primary
+    val events = remember(primary) {
+        listOf(
+            TimelineEvent(
+                time = "07:30",
+                duration = "30 min",
+                iconRes = R.drawable.ic_car,
+                accent = TaxiPurple,
+                title = "Taxi to Chopin Airport",
+                subtitle = "Uber Comfort · booked",
+                tags = listOf("$18", "Paid by Kate"),
+                buffer = BufferNote(R.drawable.ic_clock, "45 min buffer before check-in")
+            ),
+            TimelineEvent(
+                time = "09:15",
+                duration = "1h 05m",
+                iconRes = R.drawable.ic_plane,
+                accent = primary,
+                title = "Warsaw → Kraków",
+                subtitle = "LO 3823 · Gate A12 · Seat 14C",
+                tags = listOf("Boarding pass", "$96"),
+                buffer = BufferNote(R.drawable.ic_train, "25 min by train to the centre")
+            ),
+            TimelineEvent(
+                time = "11:45",
+                duration = "2 nights",
+                iconRes = R.drawable.ic_bed,
+                accent = SuccessGreen,
+                title = "Hotel Stary",
+                subtitle = "Check-in from 14:00 · Szczepańska 5",
+                tags = listOf("Confirmed", "$198"),
+                buffer = BufferNote(R.drawable.ic_clock, "Free afternoon")
+            ),
+            TimelineEvent(
+                time = "19:00",
+                duration = "2h",
+                iconRes = R.drawable.ic_food,
+                accent = DinnerOrange,
+                title = "Dinner at Szara Gęś",
+                subtitle = "Rynek Główny 17 · table for 4",
+                tags = listOf("Reserved")
+            )
+        )
+    }
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        // Date strip
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            itemsIndexed(TimelineDays) { index, (day, date) ->
+                val isSelected = selectedDayIndex == index
+
+                Column(
+                    modifier = Modifier
+                        .size(width = 46.dp, height = 64.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(if (isSelected) primary else MaterialTheme.colorScheme.surface)
+                        .clickable { onDaySelected(index) },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = day,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.sp),
+                        color = if (isSelected) Color.White.copy(alpha = 0.8f)
+                        else MaterialTheme.colorScheme.outline
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = date,
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            fontWeight = FontWeight.W500,
+                            fontSize = 18.sp
+                        ),
+                        color = if (isSelected) Color.White else MaterialTheme.colorScheme.onBackground
+                    )
+                }
+            }
+        }
+
+        // Day header
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Day 1 · Sat, 12 September",
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.W500),
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.shimmer(visible = isLoading, shape = ShimmerDefaults.TextShape)
+            )
+            Text(
+                text = "4 events · $312",
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                color = MaterialTheme.colorScheme.outline,
+                modifier = Modifier.shimmer(visible = isLoading, shape = ShimmerDefaults.TextShape)
+            )
+        }
+
+        // Events
+        Column {
+            events.forEach { event ->
+                TimelineEventItem(
+                    event = event,
+                    isLoading = isLoading,
+                    onClick = onEventClick
+                )
+            }
         }
     }
 }
