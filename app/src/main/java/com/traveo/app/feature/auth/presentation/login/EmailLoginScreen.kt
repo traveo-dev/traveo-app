@@ -51,6 +51,7 @@ import com.traveo.app.core.designsystem.theme.TraveoTheme
 @Composable
 fun EmailLoginScreen(
     isLoading: Boolean? = null,
+    errorMessage: String? = null,
     onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
     onInfoClick: () -> Unit = {},
@@ -176,10 +177,22 @@ fun EmailLoginScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
+            if (!errorMessage.isNullOrBlank()) {
+                Text(
+                    text = errorMessage,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 12.dp)
+                )
+            }
+
             // Continue Button
             Button(
                 onClick = { onContinueClick(email) },
-                enabled = isEmailValid,
+                enabled = isEmailValid && isLoading != true,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(58.dp),

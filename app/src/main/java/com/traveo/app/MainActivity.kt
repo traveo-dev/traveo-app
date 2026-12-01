@@ -3,6 +3,7 @@ package com.traveo.app
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -16,6 +17,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -23,7 +25,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.traveo.app.core.designsystem.theme.TraveoTheme
+import com.traveo.app.feature.auth.domain.model.OtpChannel
+import com.traveo.app.feature.auth.presentation.AuthUiEvent
+import com.traveo.app.feature.auth.presentation.AuthViewModel
+import dagger.hilt.android.AndroidEntryPoint
 import com.traveo.app.feature.auth.presentation.login.EmailLoginScreen
 import com.traveo.app.feature.auth.presentation.login.LoginScreen
 import com.traveo.app.feature.auth.presentation.otp.OtpScreen
@@ -90,6 +98,7 @@ private enum class Screen {
     DIRECTIONS
 }
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -103,19 +112,42 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun TraveoAppNavigation() {
+fun TraveoAppNavigation(
+    authViewModel: AuthViewModel = hiltViewModel()
+) {
     var mainSelectedTab by rememberSaveable { mutableIntStateOf(0) }
     val screenStack = remember { mutableStateListOf(Screen.WELCOME) }
     val currentScreen = screenStack.last()
     val context = LocalContext.current
+    val authUiState by authViewModel.uiState.collectAsStateWithLifecycle()
 
     fun navigateTo(screen: Screen) {
         screenStack.add(screen)
     }
 
     fun popBack() {
+        authViewModel.clearError()
         if (screenStack.size > 1) {
             screenStack.removeAt(screenStack.lastIndex)
+        }
+    }
+
+    LaunchedEffect(authViewModel) {
+        authViewModel.events.collect { event ->
+            when (event) {
+                is AuthUiEvent.NavigateToOtp -> {
+                    navigateTo(
+                        if (event.channel == OtpChannel.EMAIL) Screen.OTP_EMAIL else Screen.OTP_PHONE
+                    )
+                }
+                AuthUiEvent.NavigateToHome -> {
+                    screenStack.clear()
+                    screenStack.add(Screen.HOME)
+                }
+                is AuthUiEvent.ShowMessage -> {
+                    Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                }
+            }
         }
     }
 
@@ -148,68 +180,83 @@ fun TraveoAppNavigation() {
         when (screen) {
         Screen.WELCOME -> {
             WelcomeScreen(
-                onSignInClick = { navigateTo(Screen.LOGIN_PHONE) },
-                onGoogleSignInClick = {
-                    screenStack.clear()
-                    screenStack.add(Screen.HOME)
-                }
+                isLoading = authUiState.isLoading,
+                onSignInClick = {
+                    authViewModel.clearError()
+                    navigateTo(Screen.LOGIN_PHONE)
+                },
+                onGoogleSignInClick = { authViewModel.signInWithGoogle() }
             )
         }
         Screen.LOGIN_PHONE -> {
             LoginScreen(
+                isLoading = authUiState.isLoading,
+                errorMessage = authUiState.errorMessage,
                 onBackClick = { popBack() },
                 onInfoClick = {
                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://traveo.com"))
                     context.startActivity(intent)
                 },
-                onContinueClick = { dialCode, phoneNumber -> navigateTo(Screen.OTP_PHONE) },
-                onGoogleSignInClick = {
-                    screenStack.clear()
-                    screenStack.add(Screen.HOME)
+                onContinueClick = { dialCode, phoneNumber ->
+                    authViewModel.requestPhoneOtp(dialCode, phoneNumber)
                 },
-                onEmailSignInClick = { navigateTo(Screen.LOGIN_EMAIL) }
+                onGoogleSignInClick = { authViewModel.signInWithGoogle() },
+                onEmailSignInClick = {
+                    authViewModel.clearError()
+                    navigateTo(Screen.LOGIN_EMAIL)
+                }
             )
         }
         Screen.LOGIN_EMAIL -> {
             EmailLoginScreen(
+                isLoading = authUiState.isLoading,
+                errorMessage = authUiState.errorMessage,
                 onBackClick = { popBack() },
                 onInfoClick = {
                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://traveo.com"))
                     context.startActivity(intent)
                 },
-                onContinueClick = { email -> navigateTo(Screen.OTP_EMAIL) },
-                onGoogleSignInClick = {
-                    screenStack.clear()
-                    screenStack.add(Screen.HOME)
+                onContinueClick = { email ->
+                    authViewModel.requestEmailOtp(email)
                 },
-                onPhoneSignInClick = { navigateTo(Screen.LOGIN_PHONE) }
+                onGoogleSignInClick = { authViewModel.signInWithGoogle() },
+                onPhoneSignInClick = {
+                    authViewModel.clearError()
+                    navigateTo(Screen.LOGIN_PHONE)
+                }
             )
         }
         Screen.OTP_PHONE -> {
             OtpScreen(
                 otpType = OtpType.PHONE,
+                destination = authUiState.pendingChallenge?.destination,
+                isLoading = authUiState.isLoading,
+                errorMessage = authUiState.errorMessage,
                 onBackClick = { popBack() },
                 onInfoClick = {
                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://traveo.com"))
                     context.startActivity(intent)
                 },
+                onResendClick = { authViewModel.resendOtp() },
                 onContinueClick = { otpCode ->
-                    screenStack.clear()
-                    screenStack.add(Screen.HOME)
+                    authViewModel.verifyOtp(otpCode)
                 }
             )
         }
         Screen.OTP_EMAIL -> {
             OtpScreen(
                 otpType = OtpType.EMAIL,
+                destination = authUiState.pendingChallenge?.destination,
+                isLoading = authUiState.isLoading,
+                errorMessage = authUiState.errorMessage,
                 onBackClick = { popBack() },
                 onInfoClick = {
                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://traveo.com"))
                     context.startActivity(intent)
                 },
+                onResendClick = { authViewModel.resendOtp() },
                 onContinueClick = { otpCode ->
-                    screenStack.clear()
-                    screenStack.add(Screen.HOME)
+                    authViewModel.verifyOtp(otpCode)
                 }
             )
         }

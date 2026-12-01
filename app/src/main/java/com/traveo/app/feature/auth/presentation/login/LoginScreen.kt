@@ -75,6 +75,7 @@ val sampleCountries = listOf(
 @Composable
 fun LoginScreen(
     isLoading: Boolean? = null,
+    errorMessage: String? = null,
     onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
     onInfoClick: () -> Unit = {},
@@ -237,10 +238,22 @@ fun LoginScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
+            if (!errorMessage.isNullOrBlank()) {
+                Text(
+                    text = errorMessage,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 12.dp)
+                )
+            }
+
             // Continue Button
             Button(
                 onClick = { onContinueClick(selectedCountry.dialCode, phoneNumber) },
-                enabled = isPhoneNumberValid,
+                enabled = isPhoneNumberValid && isLoading != true,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(58.dp),
