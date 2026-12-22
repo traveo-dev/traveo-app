@@ -1,18 +1,27 @@
 package com.traveo.app.feature.main.presentation
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.chuckerteam.chucker.api.Chucker
+import com.traveo.app.BuildConfig
 import com.traveo.app.R
 import com.traveo.app.core.designsystem.component.FloatingNavBar
 import com.traveo.app.core.designsystem.component.floatingNavItem
@@ -41,6 +50,8 @@ fun MainScreen(
     onProfileUpgradeClick: () -> Unit = {},
     onProfileSettingClick: (String) -> Unit = {}
 ) {
+    val context = LocalContext.current
+
     Box(modifier = Modifier.fillMaxSize()) {
         // Active Screen Content
         Box(modifier = Modifier.fillMaxSize()) {
@@ -63,6 +74,7 @@ fun MainScreen(
             }
         }
 
+        // Floating Bottom Navigation Bar
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -84,6 +96,25 @@ fun MainScreen(
                 selectedIndex = selectedTab,
                 onItemSelected = onTabSelected
             )
+        }
+
+        // Debug Chucker Floating Button (Visible only in DEBUG builds)
+        if (BuildConfig.DEBUG) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(bottom = 110.dp, end = 24.dp)
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFF1E1E1E))
+                    .clickable {
+                        val intent = Chucker.getLaunchIntent(context)
+                        context.startActivity(intent)
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(text = "🐛", fontSize = 20.sp)
+            }
         }
     }
 }

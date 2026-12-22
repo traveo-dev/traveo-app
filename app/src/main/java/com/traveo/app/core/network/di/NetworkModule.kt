@@ -55,9 +55,9 @@ object NetworkModule {
             }
         }
         return OkHttpClient.Builder()
+            .addInterceptor(ChuckerInterceptor(context))
             .addInterceptor(mockApiInterceptor)
             .addInterceptor(logging)
-            .addInterceptor(ChuckerInterceptor(context))
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
             .writeTimeout(20, TimeUnit.SECONDS)
