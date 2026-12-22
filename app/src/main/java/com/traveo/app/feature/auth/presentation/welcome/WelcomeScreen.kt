@@ -25,6 +25,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,24 +38,45 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.traveo.app.R
 import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
 import com.traveo.app.core.designsystem.theme.TraveoTheme
+import com.traveo.app.feature.auth.data.remote.firebase.GoogleAuthHelper
+import kotlinx.coroutines.launch
 
 @Composable
 fun WelcomeScreen(
     isLoading: Boolean? = null,
     onRefresh: (() -> Unit)? = null,
     onSignInClick: () -> Unit = {},
+    onEmailSignInClick: () -> Unit = {},
     onGoogleSignInClick: () -> Unit = {},
-    onAppleSignInClick: () -> Unit = {}
+    onGoogleTokenReceived: (String) -> Unit = {}
 ) {
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    val googleAuthHelper = remember(context) { GoogleAuthHelper(context) }
+
+    fun handleGoogleSignIn() {
+        coroutineScope.launch {
+            googleAuthHelper.signInWithGoogle()
+                .onSuccess { idToken ->
+                    onGoogleTokenReceived(idToken)
+                }
+                .onFailure {
+                    onGoogleSignInClick()
+                }
+        }
+    }
+
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
@@ -68,149 +91,158 @@ fun WelcomeScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-            // Logo
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 48.dp, bottom = 16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.logo),
-                    contentDescription = "Traveo Logo",
-                    modifier = Modifier.size(36.dp),
-                    contentScale = ContentScale.Fit
-                )
-            }
-
-            // Hero
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(260.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.img_welcome_hero),
-                    contentDescription = "Welcome Hero Image",
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Fit
-                )
-            }
-
-            // Headline & Subtitle
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.padding(vertical = 16.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
+                // Logo
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 40.dp, bottom = 12.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = "Start ",
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-
-                    // Slanted 3-Photo Pill Collage
-                    PillCollage(
-                        leftImageRes = R.drawable.pill_left,
-                        topRightImageRes = R.drawable.pill_top_right,
-                        bottomRightImageRes = R.drawable.pill_bottom_right,
-                        modifier = Modifier
-                            .height(30.dp)
-                            .width(58.dp)
-                    )
-
-                    Text(
-                        text = " Your Next",
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = MaterialTheme.colorScheme.onBackground
+                    Image(
+                        painter = painterResource(id = R.drawable.logo),
+                        contentDescription = "Traveo Logo",
+                        modifier = Modifier.size(36.dp),
+                        contentScale = ContentScale.Fit
                     )
                 }
 
-                Text(
-                    text = "Premium Travel",
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    textAlign = TextAlign.Center
-                )
-
-                Text(
-                    text = "Experience Here",
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    textAlign = TextAlign.Center
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                Text(
-                    text = "By continuing I agree with the\nPrivacy Policy and Terms & Conditions",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-            }
-
-            // Action Buttons
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 36.dp, top = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Button(
-                    onClick = onSignInClick,
+                // Hero Image
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(58.dp),
-                    shape = RoundedCornerShape(50),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary
+                        .height(240.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.img_welcome_hero),
+                        contentDescription = "Welcome Hero Image",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Fit
                     )
+                }
+
+                // Headline & Subtitle
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(vertical = 12.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
                     ) {
                         Text(
-                            text = "I have an account",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onPrimary
+                            text = "Start ",
+                            style = MaterialTheme.typography.headlineLarge,
+                            color = MaterialTheme.colorScheme.onBackground
                         )
 
-                        Spacer(modifier = Modifier.width(8.dp))
+                        // Slanted 3-Photo Pill Collage
+                        PillCollage(
+                            leftImageRes = R.drawable.pill_left,
+                            topRightImageRes = R.drawable.pill_top_right,
+                            bottomRightImageRes = R.drawable.pill_bottom_right,
+                            modifier = Modifier
+                                .height(30.dp)
+                                .width(58.dp)
+                        )
 
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_arrow_up_right),
-                            contentDescription = "Arrow",
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(16.dp)
+                        Text(
+                            text = " Your Next",
+                            style = MaterialTheme.typography.headlineLarge,
+                            color = MaterialTheme.colorScheme.onBackground
                         )
                     }
+
+                    Text(
+                        text = "Premium Travel",
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        textAlign = TextAlign.Center
+                    )
+
+                    Text(
+                        text = "Experience Here",
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        textAlign = TextAlign.Center
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Text(
+                        text = "By continuing you agree with our Privacy Policy and Terms & Conditions",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.5.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
                 }
 
-                SocialAuthButton(
-                    iconRes = R.drawable.ic_google,
-                    text = "Continue with Google",
-                    tint = Color.Unspecified,
-                    onClick = onGoogleSignInClick
-                )
+                // Action Buttons
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 32.dp, top = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Button(
+                        onClick = onSignInClick,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp),
+                        shape = RoundedCornerShape(50),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary
+                        )
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_phone),
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp)
+                            )
 
-//                SocialAuthButton(
-//                    iconRes = R.drawable.ic_apple,
-//                    text = "Continue with Apple",
-//                    tint = MaterialTheme.colorScheme.onSurface,
-//                    onClick = onAppleSignInClick
-//                )
+                            Spacer(modifier = Modifier.width(10.dp))
+
+                            Text(
+                                text = "Continue with Phone",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = Color.White
+                            )
+
+                            Spacer(modifier = Modifier.width(8.dp))
+
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_arrow_up_right),
+                                contentDescription = "Arrow",
+                                tint = Color.White,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                    }
+
+                    SocialAuthButton(
+                        iconRes = R.drawable.ic_google,
+                        text = "Continue with Google",
+                        tint = Color.Unspecified,
+                        onClick = { handleGoogleSignIn() }
+                    )
+
+                    SocialAuthButton(
+                        iconRes = R.drawable.ic_email,
+                        text = "Continue with Email",
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        onClick = onEmailSignInClick
+                    )
+                }
             }
-        }
         }
     }
 }

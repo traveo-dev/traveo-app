@@ -185,7 +185,14 @@ fun TraveoAppNavigation(
                     authViewModel.clearError()
                     navigateTo(Screen.LOGIN_PHONE)
                 },
-                onGoogleSignInClick = { authViewModel.signInWithGoogle() }
+                onEmailSignInClick = {
+                    authViewModel.clearError()
+                    navigateTo(Screen.LOGIN_EMAIL)
+                },
+                onGoogleSignInClick = { authViewModel.signInWithGoogle() },
+                onGoogleTokenReceived = { idToken ->
+                    authViewModel.signInWithGoogle(idToken)
+                }
             )
         }
         Screen.LOGIN_PHONE -> {
@@ -201,6 +208,9 @@ fun TraveoAppNavigation(
                     authViewModel.requestPhoneOtp(dialCode, phoneNumber)
                 },
                 onGoogleSignInClick = { authViewModel.signInWithGoogle() },
+                onGoogleTokenReceived = { idToken ->
+                    authViewModel.signInWithGoogle(idToken)
+                },
                 onEmailSignInClick = {
                     authViewModel.clearError()
                     navigateTo(Screen.LOGIN_EMAIL)
@@ -220,6 +230,9 @@ fun TraveoAppNavigation(
                     authViewModel.requestEmailOtp(email)
                 },
                 onGoogleSignInClick = { authViewModel.signInWithGoogle() },
+                onGoogleTokenReceived = { idToken ->
+                    authViewModel.signInWithGoogle(idToken)
+                },
                 onPhoneSignInClick = {
                     authViewModel.clearError()
                     navigateTo(Screen.LOGIN_PHONE)

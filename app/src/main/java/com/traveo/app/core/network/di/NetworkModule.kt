@@ -1,11 +1,14 @@
 package com.traveo.app.core.network.di
 
+import android.content.Context
+import com.chuckerteam.chucker.api.ChuckerInterceptor
 import com.traveo.app.BuildConfig
 import com.traveo.app.core.network.mock.MockApiInterceptor
 import com.traveo.app.core.network.mock.MockRouteHandler
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.Multibinds
 import kotlinx.serialization.json.Json
@@ -28,7 +31,7 @@ abstract class NetworkBindingsModule {
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
 
-    private const val MOCK_BASE_URL = "https://api.traveo.mock/v1/"
+    private const val BASE_URL = "https://traveo-api-ktqm.vercel.app/"
 
     @Provides
     @Singleton
@@ -41,6 +44,7 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideOkHttpClient(
+        @ApplicationContext context: Context,
         mockApiInterceptor: MockApiInterceptor
     ): OkHttpClient {
         val logging = HttpLoggingInterceptor().apply {
@@ -53,6 +57,7 @@ object NetworkModule {
         return OkHttpClient.Builder()
             .addInterceptor(mockApiInterceptor)
             .addInterceptor(logging)
+            .addInterceptor(ChuckerInterceptor(context))
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
             .writeTimeout(20, TimeUnit.SECONDS)
@@ -66,7 +71,7 @@ object NetworkModule {
         json: Json
     ): Retrofit {
         return Retrofit.Builder()
-            .baseUrl(MOCK_BASE_URL)
+            .baseUrl(BASE_URL)
             .client(okHttpClient)
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()

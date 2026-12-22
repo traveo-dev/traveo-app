@@ -38,12 +38,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -53,6 +55,8 @@ import androidx.compose.ui.unit.dp
 import com.traveo.app.R
 import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
 import com.traveo.app.core.designsystem.theme.TraveoTheme
+import com.traveo.app.feature.auth.data.remote.firebase.GoogleAuthHelper
+import kotlinx.coroutines.launch
 
 data class Country(
     val code: String,
@@ -81,8 +85,24 @@ fun LoginScreen(
     onInfoClick: () -> Unit = {},
     onContinueClick: (String, String) -> Unit = { _, _ -> },
     onGoogleSignInClick: () -> Unit = {},
+    onGoogleTokenReceived: (String) -> Unit = {},
     onEmailSignInClick: () -> Unit = {}
 ) {
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    val googleAuthHelper = remember(context) { GoogleAuthHelper(context) }
+
+    fun handleGoogleSignIn() {
+        coroutineScope.launch {
+            googleAuthHelper.signInWithGoogle()
+                .onSuccess { idToken ->
+                    onGoogleTokenReceived(idToken)
+                }
+                .onFailure {
+                    onGoogleSignInClick()
+                }
+        }
+    }
     var phoneNumber by remember { mutableStateOf("") }
     var selectedCountry by remember { mutableStateOf(sampleCountries.first()) }
     var showCountryPicker by remember { mutableStateOf(false) }
@@ -310,7 +330,7 @@ fun LoginScreen(
                     iconRes = R.drawable.ic_google,
                     text = "Continue with Google",
                     tint = Color.Unspecified,
-                    onClick = onGoogleSignInClick
+                    onClick = { handleGoogleSignIn() }
                 )
 
                 SocialAuthButton(
