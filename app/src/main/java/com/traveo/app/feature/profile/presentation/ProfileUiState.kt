@@ -1,0 +1,15 @@
+package com.traveo.app.feature.profile.presentation
+
+import com.traveo.app.feature.profile.domain.model.UserProfile
+
+data class ProfileUiState(
+    val profile: UserProfile? = null,
+    val isLoading: Boolean = false,
+    val isSaving: Boolean = false,
+    val errorMessage: String? = null
+)
+
+sealed interface ProfileUiEvent {
+    data object ProfileSaved : ProfileUiEvent
+    data class ShowMessage(val message: String) : ProfileUiEvent
+}

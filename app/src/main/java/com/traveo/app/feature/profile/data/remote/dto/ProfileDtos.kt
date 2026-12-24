@@ -1,0 +1,43 @@
+package com.traveo.app.feature.profile.data.remote.dto
+
+import com.traveo.app.feature.profile.domain.model.UserProfile
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class ProfileDto(
+    val id: String,
+    val identifier: String,
+    val identifierType: String,
+    val fullName: String? = null,
+    val dateOfBirth: String? = null,
+    val gender: String? = null,
+    val countryOfResidence: String? = null,
+    val homeAirport: String? = null
+)
+
+@Serializable
+data class UpdateProfileRequest(
+    val fullName: String? = null,
+    val dateOfBirth: String? = null,
+    val gender: String? = null,
+    val countryOfResidence: String? = null,
+    val homeAirport: String? = null
+)
+
+fun ProfileDto.toDomain(): UserProfile {
+    val isEmail = identifierType.equals("email", ignoreCase = true)
+    val isPhone = identifierType.equals("phone", ignoreCase = true)
+    val fallbackName = identifier.substringBefore("@").replaceFirstChar(Char::uppercase)
+    return UserProfile(
+        id = id,
+        identifier = identifier,
+        identifierType = identifierType,
+        fullName = fullName?.takeIf { it.isNotBlank() } ?: fallbackName,
+        email = if (isEmail) identifier else null,
+        phoneNumber = if (isPhone) identifier else null,
+        dateOfBirth = dateOfBirth.orEmpty(),
+        gender = gender.orEmpty(),
+        countryOfResidence = countryOfResidence.orEmpty(),
+        homeAirport = homeAirport.orEmpty()
+    )
+}

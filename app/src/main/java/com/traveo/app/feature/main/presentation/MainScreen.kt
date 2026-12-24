@@ -19,6 +19,7 @@ import com.traveo.app.core.designsystem.component.floatingNavItem
 import com.traveo.app.core.designsystem.theme.TraveoTheme
 import com.traveo.app.feature.finance.presentation.FinanceScreen
 import com.traveo.app.feature.home.presentation.HomeScreen
+import com.traveo.app.feature.profile.domain.model.UserProfile
 import com.traveo.app.feature.profile.presentation.ProfileScreen
 import com.traveo.app.feature.trips.presentation.MyTripsScreen
 
@@ -39,7 +40,11 @@ fun MainScreen(
     onTripDetailClick: () -> Unit = {},
     onProfileSearchClick: () -> Unit = {},
     onProfileUpgradeClick: () -> Unit = {},
-    onProfileSettingClick: (String) -> Unit = {}
+    onProfileSettingClick: (String) -> Unit = {},
+    userProfile: UserProfile? = null,
+    isProfileLoading: Boolean? = null,
+    profileErrorMessage: String? = null,
+    onProfileRefresh: (() -> Unit)? = null
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         // Active Screen Content
@@ -56,6 +61,10 @@ fun MainScreen(
                     onAddTripClick = onAddTripClick
                 )
                 3 -> ProfileScreen(
+                    profile = userProfile,
+                    isLoading = isProfileLoading,
+                    errorMessage = profileErrorMessage,
+                    onRefresh = onProfileRefresh,
                     onSearchClick = onProfileSearchClick,
                     onUpgradeClick = onProfileUpgradeClick,
                     onSettingClick = onProfileSettingClick

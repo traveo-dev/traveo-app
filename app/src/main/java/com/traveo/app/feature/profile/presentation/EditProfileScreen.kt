@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -36,9 +37,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,21 +51,31 @@ import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
 import com.traveo.app.core.designsystem.shimmer.shimmerPlaceholder
 import com.traveo.app.core.designsystem.theme.SuccessGreen
 import com.traveo.app.core.designsystem.theme.TraveoTheme
+import com.traveo.app.feature.profile.domain.model.UserProfile
 
 @Composable
 fun EditProfileScreen(
+    profile: UserProfile? = null,
     isLoading: Boolean? = null,
+    isSaving: Boolean = false,
+    errorMessage: String? = null,
     onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
-    onSaveClick: () -> Unit = {}
+    onSaveClick: (
+        fullName: String,
+        dateOfBirth: String,
+        gender: String,
+        countryOfResidence: String,
+        homeAirport: String
+    ) -> Unit = { _, _, _, _, _ -> }
 ) {
-    var fullName by remember { mutableStateOf("Andrii Kovalenko") }
-    var email by remember { mutableStateOf("Johndeo@gmail.com") }
-    var phone by remember { mutableStateOf("+380 68 497 05 98") }
-    var dob by remember { mutableStateOf("06 September 1994") }
-    var gender by remember { mutableStateOf("Male") }
-    var country by remember { mutableStateOf("Ukraine") }
-    var homeAirport by remember { mutableStateOf("KBP — Kyiv Boryspil") }
+    var fullName by remember(profile) { mutableStateOf(profile?.fullName.orEmpty()) }
+    var email by remember(profile) { mutableStateOf(profile?.email.orEmpty()) }
+    var phone by remember(profile) { mutableStateOf(profile?.phoneNumber.orEmpty()) }
+    var dob by remember(profile) { mutableStateOf(profile?.dateOfBirth.orEmpty()) }
+    var gender by remember(profile) { mutableStateOf(profile?.gender.orEmpty()) }
+    var country by remember(profile) { mutableStateOf(profile?.countryOfResidence.orEmpty()) }
+    var homeAirport by remember(profile) { mutableStateOf(profile?.homeAirport.orEmpty()) }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -162,44 +175,82 @@ fun EditProfileScreen(
 
                 // Personal info
                 InfoCard {
-                    EditProfileField(label = "Full name", value = fullName)
+                    EditableProfileField(
+                        label = "Full name",
+                        value = fullName,
+                        placeholder = "Enter your full name",
+                        onValueChange = { fullName = it }
+                    )
                     FieldDivider()
-                    EditProfileField(
+                    ReadOnlyProfileField(
                         label = "Email",
-                        value = email,
-                        badge = "Verified",
+                        value = email.ifBlank { "Not set" },
+                        badge = if (email.isNotBlank()) "Verified" else null,
                         badgeColor = SuccessGreen.copy(alpha = 0.12f),
                         badgeTextColor = SuccessGreen
                     )
                     FieldDivider()
-                    EditProfileField(
+                    ReadOnlyProfileField(
                         label = "Phone",
-                        value = phone,
-                        badge = "Confirm",
-                        badgeColor = Color(0xFFFFF3E0),
-                        badgeTextColor = Color(0xFFE65100)
+                        value = phone.ifBlank { "Not set" },
+                        badge = if (phone.isNotBlank()) "Verified" else "Optional",
+                        badgeColor = if (phone.isNotBlank()) SuccessGreen.copy(alpha = 0.12f) else Color(0xFFFFF3E0),
+                        badgeTextColor = if (phone.isNotBlank()) SuccessGreen else Color(0xFFE65100)
                     )
                     FieldDivider()
-                    EditProfileField(label = "Date of birth", value = dob)
+                    EditableProfileField(
+                        label = "Date of birth",
+                        value = dob,
+                        placeholder = "YYYY-MM-DD",
+                        onValueChange = { dob = it }
+                    )
                     FieldDivider()
-                    EditProfileField(label = "Gender", value = gender)
+                    EditableProfileField(
+                        label = "Gender",
+                        value = gender,
+                        placeholder = "e.g. Male, Female, Other",
+                        onValueChange = { gender = it }
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(20.dp))
 
                 // Location info
                 InfoCard {
-                    EditProfileField(label = "Country of residence", value = country)
+                    EditableProfileField(
+                        label = "Country of residence",
+                        value = country,
+                        placeholder = "Enter country",
+                        onValueChange = { country = it }
+                    )
                     FieldDivider()
-                    EditProfileField(label = "Home airport", value = homeAirport)
+                    EditableProfileField(
+                        label = "Home airport",
+                        value = homeAirport,
+                        placeholder = "e.g. CGK — Soekarno-Hatta",
+                        onValueChange = { homeAirport = it }
+                    )
                 }
             }
             }
 
+            if (!errorMessage.isNullOrBlank()) {
+                Text(
+                    text = errorMessage,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 6.dp)
+                )
+            }
+
             // Pinned save button
             GradientButton(
-                text = "Save changes",
-                onClick = onSaveClick,
+                text = if (isSaving) "Saving..." else "Save changes",
+                enabled = !isSaving && isLoading != true,
+                onClick = { onSaveClick(fullName, dob, gender, country, homeAirport) },
                 modifier = Modifier
                     .navigationBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 16.dp)
@@ -226,7 +277,52 @@ private fun FieldDivider() {
 }
 
 @Composable
-private fun EditProfileField(
+private fun EditableProfileField(
+    label: String,
+    value: String,
+    placeholder: String,
+    onValueChange: (String) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 18.dp, vertical = 16.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+            color = MaterialTheme.colorScheme.outline
+        )
+
+        Spacer(modifier = Modifier.height(5.dp))
+
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                color = MaterialTheme.colorScheme.onBackground
+            ),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+            modifier = Modifier
+                .fillMaxWidth()
+                .shimmerPlaceholder(shape = ShimmerDefaults.TextShape),
+            decorationBox = { innerTextField ->
+                if (value.isEmpty()) {
+                    Text(
+                        text = placeholder,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)
+                    )
+                }
+                innerTextField()
+            }
+        )
+    }
+}
+
+@Composable
+private fun ReadOnlyProfileField(
     label: String,
     value: String,
     badge: String? = null,
@@ -236,7 +332,6 @@ private fun EditProfileField(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { }
             .padding(horizontal = 18.dp, vertical = 16.dp)
     ) {
         Text(
@@ -282,18 +377,24 @@ private fun EditProfileField(
 @Composable
 private fun GradientButton(
     text: String,
+    enabled: Boolean = true,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val primary = MaterialTheme.colorScheme.primary
+    val alpha = if (enabled) 1f else 0.5f
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(60.dp)
             .clip(RoundedCornerShape(50))
-            .background(Brush.horizontalGradient(listOf(primary, primary.copy(alpha = 0.7f))))
-            .clickable(onClick = onClick),
+            .background(
+                Brush.horizontalGradient(
+                    listOf(primary.copy(alpha = alpha), primary.copy(alpha = 0.7f * alpha))
+                )
+            )
+            .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Text(

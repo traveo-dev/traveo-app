@@ -42,6 +42,7 @@ import com.traveo.app.core.designsystem.shimmer.ShimmerDefaults
 import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
 import com.traveo.app.core.designsystem.shimmer.shimmer
 import com.traveo.app.core.designsystem.theme.TraveoTheme
+import com.traveo.app.feature.profile.domain.model.UserProfile
 
 private data class SettingsItem(
     @DrawableRes val iconRes: Int,
@@ -67,7 +68,9 @@ private val SupportItems = listOf(
 
 @Composable
 fun ProfileScreen(
+    profile: UserProfile? = null,
     isLoading: Boolean? = null,
+    errorMessage: String? = null,
     onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
     onSearchClick: () -> Unit = {},
@@ -151,14 +154,14 @@ fun ProfileScreen(
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Andrii Bielov",
+                            text = profile?.fullName?.ifBlank { null } ?: "Traveo User",
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.shimmer(visible = refreshing, shape = ShimmerDefaults.TextShape)
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Johndeo@gmail.com",
+                            text = profile?.email ?: profile?.phoneNumber ?: profile?.identifier.orEmpty(),
                             style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
                             color = MaterialTheme.colorScheme.outline,
                             modifier = Modifier.shimmer(visible = refreshing, shape = ShimmerDefaults.TextShape)
@@ -175,6 +178,16 @@ fun ProfileScreen(
                                 .size(20.dp)
                         )
                     }
+                }
+
+                if (!errorMessage.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = errorMessage,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(20.dp))
@@ -239,6 +252,16 @@ fun ProfileScreen(
                             modifier = Modifier.size(14.dp)
                         )
                     }
+                }
+
+                if (!errorMessage.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = errorMessage,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(20.dp))

@@ -63,6 +63,8 @@ import com.traveo.app.feature.profile.presentation.PassengersDocsScreen
 import com.traveo.app.feature.profile.presentation.PaymentMethodsScreen
 import com.traveo.app.feature.profile.presentation.PlanSubscriptionScreen
 import com.traveo.app.feature.profile.presentation.PrivacyPolicyScreen
+import com.traveo.app.feature.profile.presentation.ProfileUiEvent
+import com.traveo.app.feature.profile.presentation.ProfileViewModel
 import com.traveo.app.feature.profile.presentation.SearchProfileScreen
 import com.traveo.app.feature.profile.presentation.SettingsSecurityScreen
 import com.traveo.app.feature.profile.presentation.TravelPreferencesScreen
@@ -129,7 +131,8 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun TraveoAppNavigation(
-    authViewModel: AuthViewModel = hiltViewModel()
+    authViewModel: AuthViewModel = hiltViewModel(),
+    profileViewModel: ProfileViewModel = hiltViewModel()
 ) {
     var mainSelectedTab by rememberSaveable { mutableIntStateOf(0) }
     var hasResolvedInitialSession by rememberSaveable { mutableStateOf(false) }
@@ -138,6 +141,7 @@ fun TraveoAppNavigation(
     val context = LocalContext.current
     val authUiState by authViewModel.uiState.collectAsStateWithLifecycle()
     val isLoggedIn by authViewModel.isLoggedIn.collectAsStateWithLifecycle()
+    val profileUiState by profileViewModel.uiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(isLoggedIn) {
         val loggedIn = isLoggedIn ?: return@LaunchedEffect
@@ -146,7 +150,10 @@ fun TraveoAppNavigation(
             if (loggedIn) {
                 screenStack.clear()
                 screenStack.add(Screen.HOME)
+                profileViewModel.loadProfile()
             }
+        } else if (loggedIn) {
+            profileViewModel.loadProfile()
         }
     }
 
@@ -172,13 +179,26 @@ fun TraveoAppNavigation(
                 AuthUiEvent.NavigateToHome -> {
                     screenStack.clear()
                     screenStack.add(Screen.HOME)
+                    profileViewModel.loadProfile(forceRefresh = true)
                 }
                 AuthUiEvent.NavigateToWelcome -> {
                     mainSelectedTab = 0
+                    profileViewModel.clearSessionState()
                     screenStack.clear()
                     screenStack.add(Screen.WELCOME)
                 }
                 is AuthUiEvent.ShowMessage -> {
+                    Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(profileViewModel) {
+        profileViewModel.events.collect { event ->
+            when (event) {
+                ProfileUiEvent.ProfileSaved -> popBack()
+                is ProfileUiEvent.ShowMessage -> {
                     Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
                 }
             }
@@ -323,6 +343,10 @@ fun TraveoAppNavigation(
                     onTripDetailClick = { navigateTo(Screen.TRIP_DETAIL) },
                     onProfileSearchClick = { navigateTo(Screen.SEARCH_PROFILE) },
                     onProfileUpgradeClick = { navigateTo(Screen.UPGRADE_PRO) },
+                    userProfile = profileUiState.profile,
+                    isProfileLoading = profileUiState.isLoading,
+                    profileErrorMessage = profileUiState.errorMessage,
+                    onProfileRefresh = { profileViewModel.loadProfile(forceRefresh = true) },
                     onProfileSettingClick = { settingName ->
                         val targetScreen = when (settingName) {
                             "Profile Details" -> Screen.EDIT_PROFILE
@@ -370,9 +394,28 @@ fun TraveoAppNavigation(
                 )
             }
             Screen.EDIT_PROFILE -> {
+                LaunchedEffect(Unit) {
+                    profileViewModel.clearError()
+                    if (profileUiState.profile == null) {
+                        profileViewModel.loadProfile()
+                    }
+                }
                 EditProfileScreen(
+                    profile = profileUiState.profile,
+                    isLoading = profileUiState.isLoading,
+                    isSaving = profileUiState.isSaving,
+                    errorMessage = profileUiState.errorMessage,
+                    onRefresh = { profileViewModel.loadProfile(forceRefresh = true) },
                     onBackClick = { popBack() },
-                    onSaveClick = { popBack() }
+                    onSaveClick = { fullName, dob, gender, country, homeAirport ->
+                        profileViewModel.updateProfile(
+                            fullName = fullName,
+                            dateOfBirth = dob,
+                            gender = gender,
+                            countryOfResidence = country,
+                            homeAirport = homeAirport
+                        )
+                    }
                 )
             }
             Screen.UPGRADE_PRO -> {
