@@ -16,7 +16,7 @@ interface AuthApi {
     @POST("auth/otp/verify")
     suspend fun verifyOtp(@Body request: VerifyOtpRequest): AuthSessionResponse
 
-    @POST("auth/firebase")
+    @POST("auth/google")
     suspend fun signInWithGoogle(@Body request: GoogleSignInRequest): AuthSessionResponse
 
     @POST("auth/logout")
