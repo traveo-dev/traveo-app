@@ -9,10 +9,13 @@ import com.traveo.app.feature.auth.domain.repository.AuthRepository
 import com.traveo.app.feature.auth.domain.usecase.RequestEmailOtpUseCase
 import com.traveo.app.feature.auth.domain.usecase.RequestPhoneOtpUseCase
 import com.traveo.app.feature.auth.domain.usecase.SignInWithGoogleUseCase
+import com.traveo.app.feature.auth.domain.usecase.SignOutUseCase
 import com.traveo.app.feature.auth.domain.usecase.VerifyOtpUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -40,7 +43,9 @@ class AuthViewModelTest {
             requestPhoneOtpUseCase = RequestPhoneOtpUseCase(fakeRepository),
             requestEmailOtpUseCase = RequestEmailOtpUseCase(fakeRepository),
             verifyOtpUseCase = VerifyOtpUseCase(fakeRepository),
-            signInWithGoogleUseCase = SignInWithGoogleUseCase(fakeRepository)
+            signInWithGoogleUseCase = SignInWithGoogleUseCase(fakeRepository),
+            signOutUseCase = SignOutUseCase(fakeRepository),
+            authRepository = fakeRepository
         )
     }
 
@@ -112,6 +117,7 @@ class AuthViewModelTest {
     }
 
     private class FakeAuthRepository : AuthRepository {
+        override val isLoggedIn: Flow<Boolean> = flowOf(false)
         var verifyError: AppResult.Error? = null
 
         override suspend fun requestPhoneOtp(

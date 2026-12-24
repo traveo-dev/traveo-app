@@ -3,8 +3,8 @@ package com.traveo.app.feature.auth.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.traveo.app.core.common.result.AppResult
-import com.traveo.app.core.datastore.SessionManager
 import com.traveo.app.feature.auth.domain.model.OtpChannel
+import com.traveo.app.feature.auth.domain.repository.AuthRepository
 import com.traveo.app.feature.auth.domain.usecase.RequestEmailOtpUseCase
 import com.traveo.app.feature.auth.domain.usecase.RequestPhoneOtpUseCase
 import com.traveo.app.feature.auth.domain.usecase.SignInWithGoogleUseCase
@@ -29,10 +29,10 @@ class AuthViewModel @Inject constructor(
     private val verifyOtpUseCase: VerifyOtpUseCase,
     private val signInWithGoogleUseCase: SignInWithGoogleUseCase,
     private val signOutUseCase: SignOutUseCase,
-    sessionManager: SessionManager
+    authRepository: AuthRepository
 ) : ViewModel() {
 
-    val isLoggedIn: StateFlow<Boolean?> = sessionManager.isLoggedIn
+    val isLoggedIn: StateFlow<Boolean?> = authRepository.isLoggedIn
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val _uiState = MutableStateFlow(AuthUiState())

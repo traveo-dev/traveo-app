@@ -17,6 +17,7 @@ import com.traveo.app.feature.auth.domain.model.OtpChallenge
 import com.traveo.app.feature.auth.domain.model.OtpChannel
 import com.traveo.app.feature.auth.domain.repository.AuthRepository
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import javax.inject.Inject
@@ -27,6 +28,8 @@ class AuthRepositoryImpl @Inject constructor(
     private val json: Json,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) : AuthRepository {
+
+    override val isLoggedIn: Flow<Boolean> = sessionManager.isLoggedIn
 
     override suspend fun requestPhoneOtp(
         dialCode: String,
