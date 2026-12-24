@@ -8,9 +8,11 @@ import com.traveo.app.core.common.result.onSuccess
 import com.traveo.app.core.datastore.SessionManager
 import com.traveo.app.core.network.safeApiCall
 import com.traveo.app.feature.profile.data.remote.ProfileApi
+import com.traveo.app.feature.profile.data.remote.dto.LinkGoogleRequest
 import com.traveo.app.feature.profile.data.remote.dto.UpdateProfileRequest
 import com.traveo.app.feature.profile.data.remote.dto.UpdateSettingsRequest
 import com.traveo.app.feature.profile.data.remote.dto.toDomain
+import com.traveo.app.feature.profile.domain.model.LinkedProvider
 import com.traveo.app.feature.profile.domain.model.UserProfile
 import com.traveo.app.feature.profile.domain.model.UserSettings
 import com.traveo.app.feature.profile.domain.repository.ProfileRepository
@@ -106,6 +108,35 @@ class ProfileRepositoryImpl @Inject constructor(
             ).toDomain()
         }
     }
+
+    override suspend fun getProviders(): AppResult<List<LinkedProvider>> = withContext(ioDispatcher) {
+        safeApiCall(json) {
+            profileApi.getProviders().providers.map { it.toDomain() }
+        }
+    }
+
+    override suspend fun linkGoogleProvider(idToken: String): AppResult<List<LinkedProvider>> =
+        withContext(ioDispatcher) {
+            safeApiCall(json) {
+                profileApi.linkGoogleProvider(LinkGoogleRequest(idToken = idToken))
+                    .providers
+                    .map { it.toDomain() }
+            }
+        }
+
+    override suspend fun linkEmailProvider(): AppResult<List<LinkedProvider>> =
+        withContext(ioDispatcher) {
+            safeApiCall(json) {
+                profileApi.linkEmailProvider().providers.map { it.toDomain() }
+            }
+        }
+
+    override suspend fun unlinkProvider(provider: String): AppResult<List<LinkedProvider>> =
+        withContext(ioDispatcher) {
+            safeApiCall(json) {
+                profileApi.unlinkProvider(provider).providers.map { it.toDomain() }
+            }
+        }
 
     private suspend fun syncSessionDisplay(profile: UserProfile) {
         val current = sessionManager.sessionFlow.first() ?: return

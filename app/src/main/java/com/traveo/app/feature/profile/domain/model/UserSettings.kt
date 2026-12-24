@@ -6,3 +6,8 @@ data class UserSettings(
     val pushNotifications: Boolean = true,
     val emailOffers: Boolean = false
 )
+
+data class LinkedProvider(
+    val provider: String,
+    val identifier: String
+)

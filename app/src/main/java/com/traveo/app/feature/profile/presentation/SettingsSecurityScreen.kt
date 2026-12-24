@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -26,15 +27,18 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -45,26 +49,76 @@ import com.traveo.app.core.designsystem.shimmer.ShimmerDefaults
 import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
 import com.traveo.app.core.designsystem.shimmer.shimmerPlaceholder
 import com.traveo.app.core.designsystem.theme.TraveoTheme
+import com.traveo.app.feature.auth.data.remote.firebase.GoogleAuthHelper
+import com.traveo.app.feature.profile.domain.model.LinkedProvider
 import com.traveo.app.feature.profile.domain.model.UserProfile
 import com.traveo.app.feature.profile.domain.model.UserSettings
+import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsSecurityScreen(
     profile: UserProfile? = null,
     settings: UserSettings? = null,
+    providers: List<LinkedProvider> = emptyList(),
     isLoading: Boolean? = null,
+    isSaving: Boolean = false,
     onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
     onFaceIdToggle: (Boolean) -> Unit = {},
     onTwoFactorToggle: (Boolean) -> Unit = {},
     onPushNotificationsToggle: (Boolean) -> Unit = {},
     onEmailOffersToggle: (Boolean) -> Unit = {},
+    onLinkGoogle: (String) -> Unit = {},
+    onLinkEmail: () -> Unit = {},
+    onUnlinkProvider: (String) -> Unit = {},
+    onShowMessage: (String) -> Unit = {},
     onItemClick: (String) -> Unit = {}
 ) {
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    val googleAuthHelper = remember(context) { GoogleAuthHelper(context) }
+
+    var pendingUnlinkProvider by remember { mutableStateOf<String?>(null) }
+
+    val googleLink = providers.firstOrNull { it.provider == "google" }
+    val emailLink = providers.firstOrNull { it.provider == "email" }
+
     val faceIdEnabled = settings?.faceIdEnabled ?: false
     val twoFactorEnabled = settings?.twoFactorEnabled ?: false
     val pushNotificationsEnabled = settings?.pushNotifications ?: true
     val emailOffersEnabled = settings?.emailOffers ?: false
+
+    fun handleGoogleProviderClick() {
+        if (isSaving) return
+        if (googleLink != null) {
+            if (providers.size <= 1) {
+                onShowMessage("Link Email OTP first before unlinking Google Sign-In.")
+            } else {
+                pendingUnlinkProvider = "google"
+            }
+        } else {
+            coroutineScope.launch {
+                googleAuthHelper.signInWithGoogle()
+                    .onSuccess { idToken -> onLinkGoogle(idToken) }
+                    .onFailure { err ->
+                        onShowMessage(err.localizedMessage ?: "Google Sign-In cancelled")
+                    }
+            }
+        }
+    }
+
+    fun handleEmailProviderClick() {
+        if (isSaving) return
+        if (emailLink != null) {
+            if (providers.size <= 1) {
+                onShowMessage("Link Google Sign-In first before unlinking Email OTP.")
+            } else {
+                pendingUnlinkProvider = "email"
+            }
+        } else {
+            onLinkEmail()
+        }
+    }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -110,9 +164,15 @@ fun SettingsSecurityScreen(
             Spacer(modifier = Modifier.height(14.dp))
             SettingsCard {
                 NavigationRow(
-                    title = "Sign-in method",
-                    value = "Email OTP / Google",
-                    onClick = { onItemClick("Sign-in method") }
+                    title = "Google Sign-In",
+                    value = if (googleLink != null) "Connected" else "Tap to link",
+                    onClick = { handleGoogleProviderClick() }
+                )
+                RowDivider()
+                NavigationRow(
+                    title = "Email OTP",
+                    value = if (emailLink != null) "Connected" else "Tap to link",
+                    onClick = { handleEmailProviderClick() }
                 )
                 RowDivider()
                 NavigationRow(
@@ -198,6 +258,42 @@ fun SettingsSecurityScreen(
             }
         }
         }
+    }
+
+    pendingUnlinkProvider?.let { provider ->
+        val label = if (provider == "google") "Google Sign-In" else "Email OTP"
+        AlertDialog(
+            onDismissRequest = { pendingUnlinkProvider = null },
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = {
+                Text(
+                    text = "Unlink $label?",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+                )
+            },
+            text = {
+                Text(
+                    text = "You will no longer be able to sign in with $label until you link it again.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingUnlinkProvider = null
+                        onUnlinkProvider(provider)
+                    }
+                ) {
+                    Text("Unlink", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingUnlinkProvider = null }) {
+                    Text("Cancel", color = MaterialTheme.colorScheme.outline)
+                }
+            }
+        )
     }
 }
 

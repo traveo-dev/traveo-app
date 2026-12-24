@@ -1,6 +1,8 @@
 package com.traveo.app.feature.profile.data.remote
 
+import com.traveo.app.feature.profile.data.remote.dto.LinkGoogleRequest
 import com.traveo.app.feature.profile.data.remote.dto.ProfileDto
+import com.traveo.app.feature.profile.data.remote.dto.ProvidersResponse
 import com.traveo.app.feature.profile.data.remote.dto.UpdateProfileRequest
 import com.traveo.app.feature.profile.data.remote.dto.UpdateSettingsRequest
 import com.traveo.app.feature.profile.data.remote.dto.UserSettingsDto
@@ -12,6 +14,7 @@ import retrofit2.http.Multipart
 import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Part
+import retrofit2.http.Path
 
 interface ProfileApi {
     @GET("profile")
@@ -32,4 +35,16 @@ interface ProfileApi {
 
     @PATCH("profile/settings")
     suspend fun updateSettings(@Body request: UpdateSettingsRequest): UserSettingsDto
+
+    @GET("profile/providers")
+    suspend fun getProviders(): ProvidersResponse
+
+    @POST("profile/providers/google")
+    suspend fun linkGoogleProvider(@Body request: LinkGoogleRequest): ProvidersResponse
+
+    @POST("profile/providers/email")
+    suspend fun linkEmailProvider(): ProvidersResponse
+
+    @DELETE("profile/providers/{provider}")
+    suspend fun unlinkProvider(@Path("provider") provider: String): ProvidersResponse
 }

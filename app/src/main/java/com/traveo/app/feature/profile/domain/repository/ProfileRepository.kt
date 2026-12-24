@@ -2,6 +2,7 @@ package com.traveo.app.feature.profile.domain.repository
 
 import android.net.Uri
 import com.traveo.app.core.common.result.AppResult
+import com.traveo.app.feature.profile.domain.model.LinkedProvider
 import com.traveo.app.feature.profile.domain.model.UserProfile
 import com.traveo.app.feature.profile.domain.model.UserSettings
 
@@ -23,4 +24,8 @@ interface ProfileRepository {
         pushNotifications: Boolean? = null,
         emailOffers: Boolean? = null
     ): AppResult<UserSettings>
+    suspend fun getProviders(): AppResult<List<LinkedProvider>>
+    suspend fun linkGoogleProvider(idToken: String): AppResult<List<LinkedProvider>>
+    suspend fun linkEmailProvider(): AppResult<List<LinkedProvider>>
+    suspend fun unlinkProvider(provider: String): AppResult<List<LinkedProvider>>
 }

@@ -179,6 +179,72 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
+    fun loadProviders(forceRefresh: Boolean = false) {
+        if (!forceRefresh && _uiState.value.providers.isNotEmpty()) return
+        viewModelScope.launch {
+            when (val result = profileRepository.getProviders()) {
+                is AppResult.Success -> {
+                    _uiState.update { it.copy(providers = result.data) }
+                }
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(errorMessage = result.message) }
+                }
+            }
+        }
+    }
+
+    fun linkGoogle(idToken: String) {
+        if (_uiState.value.isSaving) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, errorMessage = null) }
+            when (val result = profileRepository.linkGoogleProvider(idToken)) {
+                is AppResult.Success -> {
+                    _uiState.update { it.copy(providers = result.data, isSaving = false) }
+                    _events.send(ProfileUiEvent.ShowMessage("Google Sign-In linked"))
+                }
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(isSaving = false, errorMessage = result.message) }
+                    _events.send(ProfileUiEvent.ShowMessage(result.message))
+                }
+            }
+        }
+    }
+
+    fun linkEmail() {
+        if (_uiState.value.isSaving) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, errorMessage = null) }
+            when (val result = profileRepository.linkEmailProvider()) {
+                is AppResult.Success -> {
+                    _uiState.update { it.copy(providers = result.data, isSaving = false) }
+                    _events.send(ProfileUiEvent.ShowMessage("Email OTP linked"))
+                }
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(isSaving = false, errorMessage = result.message) }
+                    _events.send(ProfileUiEvent.ShowMessage(result.message))
+                }
+            }
+        }
+    }
+
+    fun unlinkProvider(provider: String) {
+        if (_uiState.value.isSaving) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, errorMessage = null) }
+            when (val result = profileRepository.unlinkProvider(provider)) {
+                is AppResult.Success -> {
+                    _uiState.update { it.copy(providers = result.data, isSaving = false) }
+                    val label = if (provider == "google") "Google Sign-In" else "Email OTP"
+                    _events.send(ProfileUiEvent.ShowMessage("$label unlinked"))
+                }
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(isSaving = false, errorMessage = result.message) }
+                    _events.send(ProfileUiEvent.ShowMessage(result.message))
+                }
+            }
+        }
+    }
+
     fun clearSessionState() {
         _uiState.value = ProfileUiState()
     }

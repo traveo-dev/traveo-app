@@ -1,5 +1,6 @@
 package com.traveo.app.feature.profile.data.remote.dto
 
+import com.traveo.app.feature.profile.domain.model.LinkedProvider
 import com.traveo.app.feature.profile.domain.model.UserProfile
 import com.traveo.app.feature.profile.domain.model.UserSettings
 import kotlinx.serialization.Serializable
@@ -66,4 +67,25 @@ fun UserSettingsDto.toDomain(): UserSettings = UserSettings(
     twoFactorEnabled = twoFactorEnabled,
     pushNotifications = pushNotifications,
     emailOffers = emailOffers
+)
+
+@Serializable
+data class LinkedProviderDto(
+    val provider: String,
+    val identifier: String
+)
+
+@Serializable
+data class ProvidersResponse(
+    val providers: List<LinkedProviderDto>
+)
+
+@Serializable
+data class LinkGoogleRequest(
+    val idToken: String
+)
+
+fun LinkedProviderDto.toDomain(): LinkedProvider = LinkedProvider(
+    provider = provider,
+    identifier = identifier
 )

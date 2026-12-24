@@ -430,14 +430,18 @@ fun TraveoAppNavigation(
                 LaunchedEffect(Unit) {
                     if (profileUiState.profile == null) profileViewModel.loadProfile()
                     if (profileUiState.settings == null) profileViewModel.loadSettings()
+                    if (profileUiState.providers.isEmpty()) profileViewModel.loadProviders()
                 }
                 SettingsSecurityScreen(
                     profile = profileUiState.profile,
                     settings = profileUiState.settings,
+                    providers = profileUiState.providers,
                     isLoading = profileUiState.isSettingsLoading,
+                    isSaving = profileUiState.isSaving,
                     onRefresh = {
                         profileViewModel.loadProfile(forceRefresh = true)
                         profileViewModel.loadSettings(forceRefresh = true)
+                        profileViewModel.loadProviders(forceRefresh = true)
                     },
                     onBackClick = { popBack() },
                     onFaceIdToggle = { enabled ->
@@ -451,6 +455,18 @@ fun TraveoAppNavigation(
                     },
                     onEmailOffersToggle = { enabled ->
                         profileViewModel.updateSettings(emailOffers = enabled)
+                    },
+                    onLinkGoogle = { idToken ->
+                        profileViewModel.linkGoogle(idToken)
+                    },
+                    onLinkEmail = {
+                        profileViewModel.linkEmail()
+                    },
+                    onUnlinkProvider = { provider ->
+                        profileViewModel.unlinkProvider(provider)
+                    },
+                    onShowMessage = { msg ->
+                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                     },
                     onItemClick = { item ->
                         when (item) {
