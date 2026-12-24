@@ -407,6 +407,8 @@ fun TraveoAppNavigation(
                     errorMessage = profileUiState.errorMessage,
                     onRefresh = { profileViewModel.loadProfile(forceRefresh = true) },
                     onBackClick = { popBack() },
+                    onUploadAvatar = { uri -> profileViewModel.uploadAvatar(uri) },
+                    onRemoveAvatar = { profileViewModel.removeAvatar() },
                     onSaveClick = { fullName, dob, gender, country, homeAirport ->
                         profileViewModel.updateProfile(
                             fullName = fullName,

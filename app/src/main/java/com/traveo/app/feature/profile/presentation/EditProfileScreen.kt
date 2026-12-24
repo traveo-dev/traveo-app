@@ -1,5 +1,9 @@
 package com.traveo.app.feature.profile.presentation
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -12,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -45,6 +50,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.traveo.app.R
 import com.traveo.app.core.designsystem.shimmer.ShimmerDefaults
 import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
@@ -61,6 +67,8 @@ fun EditProfileScreen(
     errorMessage: String? = null,
     onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
+    onUploadAvatar: (Uri) -> Unit = {},
+    onRemoveAvatar: () -> Unit = {},
     onSaveClick: (
         fullName: String,
         dateOfBirth: String,
@@ -77,6 +85,21 @@ fun EditProfileScreen(
     var country by remember(profile) { mutableStateOf(profile?.countryOfResidence.orEmpty()) }
     var homeAirport by remember(profile) { mutableStateOf(profile?.homeAirport.orEmpty()) }
 
+    val pickPhotoLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            onUploadAvatar(uri)
+        }
+    }
+
+    fun launchPhotoPicker() {
+        if (isSaving) return
+        pickPhotoLauncher.launch(
+            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+        )
+    }
+
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.surfaceVariant
@@ -85,6 +108,8 @@ fun EditProfileScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
+                .navigationBarsPadding()
+                .imePadding()
         ) {
             TraveoRefreshBox(
                 isLoading = isLoading,
@@ -134,15 +159,32 @@ fun EditProfileScreen(
 
                 // Avatar
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(contentAlignment = Alignment.BottomEnd) {
-                        Image(
-                            painter = painterResource(id = R.drawable.img_profile_logo),
-                            contentDescription = "Profile photo",
-                            modifier = Modifier
-                                .size(104.dp)
-                                .clip(CircleShape),
-                            contentScale = ContentScale.Crop
-                        )
+                    Box(
+                        modifier = Modifier.clickable(enabled = !isSaving) { launchPhotoPicker() },
+                        contentAlignment = Alignment.BottomEnd
+                    ) {
+                        val avatarUrl = profile?.avatarUrl
+                        if (!avatarUrl.isNullOrBlank()) {
+                            AsyncImage(
+                                model = avatarUrl,
+                                contentDescription = "Profile photo",
+                                placeholder = painterResource(id = R.drawable.img_profile_logo),
+                                error = painterResource(id = R.drawable.img_profile_logo),
+                                modifier = Modifier
+                                    .size(104.dp)
+                                    .clip(CircleShape),
+                                contentScale = ContentScale.Crop
+                            )
+                        } else {
+                            Image(
+                                painter = painterResource(id = R.drawable.img_profile_logo),
+                                contentDescription = "Profile photo",
+                                modifier = Modifier
+                                    .size(104.dp)
+                                    .clip(CircleShape),
+                                contentScale = ContentScale.Crop
+                            )
+                        }
 
                         Box(
                             modifier = Modifier
@@ -163,12 +205,26 @@ fun EditProfileScreen(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    Text(
-                        text = "Change photo",
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.W500),
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.clickable { /* Handle photo change */ }
-                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (isSaving) "Updating..." else "Change photo",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.W500),
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.clickable(enabled = !isSaving) { launchPhotoPicker() }
+                        )
+
+                        if (!profile?.avatarUrl.isNullOrBlank()) {
+                            Text(
+                                text = "Remove photo",
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.W500),
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.clickable(enabled = !isSaving) { onRemoveAvatar() }
+                            )
+                        }
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(26.dp))
@@ -252,7 +308,6 @@ fun EditProfileScreen(
                 enabled = !isSaving && isLoading != true,
                 onClick = { onSaveClick(fullName, dob, gender, country, homeAirport) },
                 modifier = Modifier
-                    .navigationBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 16.dp)
             )
         }

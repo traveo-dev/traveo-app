@@ -1,5 +1,7 @@
 package com.traveo.app.feature.profile.data.repository
 
+import android.content.Context
+import android.net.Uri
 import com.traveo.app.core.common.di.IoDispatcher
 import com.traveo.app.core.common.result.AppResult
 import com.traveo.app.core.common.result.onSuccess
@@ -10,13 +12,18 @@ import com.traveo.app.feature.profile.data.remote.dto.UpdateProfileRequest
 import com.traveo.app.feature.profile.data.remote.dto.toDomain
 import com.traveo.app.feature.profile.domain.model.UserProfile
 import com.traveo.app.feature.profile.domain.repository.ProfileRepository
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import javax.inject.Inject
 
 class ProfileRepositoryImpl @Inject constructor(
+    @param:ApplicationContext private val context: Context,
     private val profileApi: ProfileApi,
     private val sessionManager: SessionManager,
     private val json: Json,
@@ -46,6 +53,31 @@ class ProfileRepositoryImpl @Inject constructor(
                     homeAirport = homeAirport.trim().ifBlank { null }
                 )
             ).toDomain()
+        }.onSuccess { syncSessionDisplay(it) }
+    }
+
+    override suspend fun uploadAvatar(imageUri: Uri): AppResult<UserProfile> = withContext(ioDispatcher) {
+        val resolver = context.contentResolver
+        val mimeType = resolver.getType(imageUri) ?: "image/jpeg"
+        val bytes = resolver.openInputStream(imageUri)?.use { it.readBytes() }
+            ?: return@withContext AppResult.Error("Unable to read selected image.")
+
+        val ext = when (mimeType) {
+            "image/png" -> "png"
+            "image/webp" -> "webp"
+            else -> "jpg"
+        }
+        val requestBody = bytes.toRequestBody(mimeType.toMediaTypeOrNull())
+        val part = MultipartBody.Part.createFormData("file", "avatar.$ext", requestBody)
+
+        safeApiCall(json) {
+            profileApi.uploadAvatar(part).toDomain()
+        }.onSuccess { syncSessionDisplay(it) }
+    }
+
+    override suspend fun removeAvatar(): AppResult<UserProfile> = withContext(ioDispatcher) {
+        safeApiCall(json) {
+            profileApi.removeAvatar().toDomain()
         }.onSuccess { syncSessionDisplay(it) }
     }
 

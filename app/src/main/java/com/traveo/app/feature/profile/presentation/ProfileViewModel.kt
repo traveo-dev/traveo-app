@@ -1,5 +1,6 @@
 package com.traveo.app.feature.profile.presentation
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.traveo.app.core.common.result.AppResult
@@ -71,6 +72,46 @@ class ProfileViewModel @Inject constructor(
                     }
                     _events.send(ProfileUiEvent.ShowMessage("Profile updated"))
                     _events.send(ProfileUiEvent.ProfileSaved)
+                }
+                is AppResult.Error -> {
+                    _uiState.update {
+                        it.copy(isSaving = false, errorMessage = result.message)
+                    }
+                }
+            }
+        }
+    }
+
+    fun uploadAvatar(imageUri: Uri) {
+        if (_uiState.value.isSaving) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, errorMessage = null) }
+            when (val result = profileRepository.uploadAvatar(imageUri)) {
+                is AppResult.Success -> {
+                    _uiState.update {
+                        it.copy(profile = result.data, isSaving = false, errorMessage = null)
+                    }
+                    _events.send(ProfileUiEvent.ShowMessage("Profile photo updated"))
+                }
+                is AppResult.Error -> {
+                    _uiState.update {
+                        it.copy(isSaving = false, errorMessage = result.message)
+                    }
+                }
+            }
+        }
+    }
+
+    fun removeAvatar() {
+        if (_uiState.value.isSaving) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, errorMessage = null) }
+            when (val result = profileRepository.removeAvatar()) {
+                is AppResult.Success -> {
+                    _uiState.update {
+                        it.copy(profile = result.data, isSaving = false, errorMessage = null)
+                    }
+                    _events.send(ProfileUiEvent.ShowMessage("Profile photo removed"))
                 }
                 is AppResult.Error -> {
                     _uiState.update {

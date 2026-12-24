@@ -5,6 +5,7 @@ data class UserProfile(
     val identifier: String,
     val identifierType: String,
     val fullName: String,
+    val avatarUrl: String?,
     val email: String?,
     val phoneNumber: String?,
     val dateOfBirth: String,
