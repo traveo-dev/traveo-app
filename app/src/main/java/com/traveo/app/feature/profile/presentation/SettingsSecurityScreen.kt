@@ -60,6 +60,7 @@ fun SettingsSecurityScreen(
     profile: UserProfile? = null,
     settings: UserSettings? = null,
     providers: List<LinkedProvider> = emptyList(),
+    trustedDeviceCount: Int? = null,
     isLoading: Boolean? = null,
     isSaving: Boolean = false,
     onRefresh: (() -> Unit)? = null,
@@ -71,6 +72,7 @@ fun SettingsSecurityScreen(
     onLinkGoogle: (String) -> Unit = {},
     onLinkEmail: () -> Unit = {},
     onUnlinkProvider: (String) -> Unit = {},
+    onDeleteAccount: () -> Unit = {},
     onShowMessage: (String) -> Unit = {},
     onItemClick: (String) -> Unit = {}
 ) {
@@ -79,6 +81,7 @@ fun SettingsSecurityScreen(
     val googleAuthHelper = remember(context) { GoogleAuthHelper(context) }
 
     var pendingUnlinkProvider by remember { mutableStateOf<String?>(null) }
+    var showDeleteAccountDialog by remember { mutableStateOf(false) }
 
     val googleLink = providers.firstOrNull { it.provider == "google" }
     val emailLink = providers.firstOrNull { it.provider == "email" }
@@ -210,13 +213,12 @@ fun SettingsSecurityScreen(
                 RowDivider()
                 NavigationRow(
                     title = "Trusted devices",
-                    value = "Coming soon",
+                    value = trustedDeviceCount?.let { "$it active" },
                     onClick = { onItemClick("Trusted devices") }
                 )
                 RowDivider()
                 NavigationRow(
                     title = "Login activity",
-                    value = "Coming soon",
                     onClick = { onItemClick("Login activity") }
                 )
             }
@@ -253,7 +255,7 @@ fun SettingsSecurityScreen(
                 ActionRow(
                     title = "Delete account",
                     color = MaterialTheme.colorScheme.error,
-                    onClick = { onItemClick("Delete account") }
+                    onClick = { showDeleteAccountDialog = true }
                 )
             }
         }
@@ -290,6 +292,42 @@ fun SettingsSecurityScreen(
             },
             dismissButton = {
                 TextButton(onClick = { pendingUnlinkProvider = null }) {
+                    Text("Cancel", color = MaterialTheme.colorScheme.outline)
+                }
+            }
+        )
+    }
+
+    if (showDeleteAccountDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteAccountDialog = false },
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = {
+                Text(
+                    text = "Delete account?",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+                )
+            },
+            text = {
+                Text(
+                    text = "Your account will be permanently deactivated, your sign-in methods removed, and your profile photo deleted. This action cannot be undone.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !isSaving,
+                    onClick = {
+                        showDeleteAccountDialog = false
+                        onDeleteAccount()
+                    }
+                ) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteAccountDialog = false }) {
                     Text("Cancel", color = MaterialTheme.colorScheme.outline)
                 }
             }

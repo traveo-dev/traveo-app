@@ -245,6 +245,77 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
+    fun loadLoginActivity(forceRefresh: Boolean = false) {
+        if (!forceRefresh && _uiState.value.loginActivities.isNotEmpty()) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSecurityLoading = true) }
+            when (val result = profileRepository.getLoginActivity()) {
+                is AppResult.Success -> {
+                    _uiState.update {
+                        it.copy(loginActivities = result.data, isSecurityLoading = false)
+                    }
+                }
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(isSecurityLoading = false) }
+                    _events.send(ProfileUiEvent.ShowMessage(result.message))
+                }
+            }
+        }
+    }
+
+    fun loadTrustedDevices(forceRefresh: Boolean = false) {
+        if (!forceRefresh && _uiState.value.trustedDevices.isNotEmpty()) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSecurityLoading = true) }
+            when (val result = profileRepository.getTrustedDevices()) {
+                is AppResult.Success -> {
+                    _uiState.update {
+                        it.copy(trustedDevices = result.data, isSecurityLoading = false)
+                    }
+                }
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(isSecurityLoading = false) }
+                    _events.send(ProfileUiEvent.ShowMessage(result.message))
+                }
+            }
+        }
+    }
+
+    fun revokeTrustedDevice(id: String) {
+        if (_uiState.value.isSaving) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true) }
+            when (val result = profileRepository.revokeTrustedDevice(id)) {
+                is AppResult.Success -> {
+                    _uiState.update { it.copy(trustedDevices = result.data, isSaving = false) }
+                    _events.send(ProfileUiEvent.ShowMessage("Device removed"))
+                }
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(isSaving = false) }
+                    _events.send(ProfileUiEvent.ShowMessage(result.message))
+                }
+            }
+        }
+    }
+
+    fun deleteAccount() {
+        if (_uiState.value.isSaving) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, errorMessage = null) }
+            when (val result = profileRepository.deleteAccount()) {
+                is AppResult.Success -> {
+                    _uiState.value = ProfileUiState()
+                    _events.send(ProfileUiEvent.ShowMessage("Account deleted"))
+                    _events.send(ProfileUiEvent.AccountDeleted)
+                }
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(isSaving = false, errorMessage = result.message) }
+                    _events.send(ProfileUiEvent.ShowMessage(result.message))
+                }
+            }
+        }
+    }
+
     fun clearSessionState() {
         _uiState.value = ProfileUiState()
     }

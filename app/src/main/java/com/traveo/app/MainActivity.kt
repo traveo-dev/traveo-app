@@ -59,6 +59,7 @@ import com.traveo.app.feature.main.presentation.MainScreen
 import com.traveo.app.feature.profile.presentation.EditProfileScreen
 import com.traveo.app.feature.profile.presentation.HelpSupportScreen
 import com.traveo.app.feature.profile.presentation.LanguageCurrencyScreen
+import com.traveo.app.feature.profile.presentation.LoginActivityScreen
 import com.traveo.app.feature.profile.presentation.PassengersDocsScreen
 import com.traveo.app.feature.profile.presentation.PaymentMethodsScreen
 import com.traveo.app.feature.profile.presentation.PlanSubscriptionScreen
@@ -68,6 +69,7 @@ import com.traveo.app.feature.profile.presentation.ProfileViewModel
 import com.traveo.app.feature.profile.presentation.SearchProfileScreen
 import com.traveo.app.feature.profile.presentation.SettingsSecurityScreen
 import com.traveo.app.feature.profile.presentation.TravelPreferencesScreen
+import com.traveo.app.feature.profile.presentation.TrustedDevicesScreen
 import com.traveo.app.feature.profile.presentation.UpgradeProScreen
 import com.traveo.app.feature.trips.presentation.AddExpenseScreen
 import com.traveo.app.feature.trips.presentation.AddTransportScreen
@@ -95,6 +97,8 @@ private enum class Screen {
     EDIT_PROFILE,
     UPGRADE_PRO,
     SETTINGS_SECURITY,
+    TRUSTED_DEVICES,
+    LOGIN_ACTIVITY,
     PLAN_SUBSCRIPTION,
     PASSENGERS_DOCS,
     TRAVEL_PREFERENCES,
@@ -198,6 +202,11 @@ fun TraveoAppNavigation(
         profileViewModel.events.collect { event ->
             when (event) {
                 ProfileUiEvent.ProfileSaved -> popBack()
+                ProfileUiEvent.AccountDeleted -> {
+                    mainSelectedTab = 0
+                    screenStack.clear()
+                    screenStack.add(Screen.WELCOME)
+                }
                 is ProfileUiEvent.ShowMessage -> {
                     Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
                 }
@@ -431,17 +440,20 @@ fun TraveoAppNavigation(
                     if (profileUiState.profile == null) profileViewModel.loadProfile()
                     if (profileUiState.settings == null) profileViewModel.loadSettings()
                     if (profileUiState.providers.isEmpty()) profileViewModel.loadProviders()
+                    if (profileUiState.trustedDevices.isEmpty()) profileViewModel.loadTrustedDevices()
                 }
                 SettingsSecurityScreen(
                     profile = profileUiState.profile,
                     settings = profileUiState.settings,
                     providers = profileUiState.providers,
+                    trustedDeviceCount = profileUiState.trustedDevices.size.takeIf { it > 0 },
                     isLoading = profileUiState.isSettingsLoading,
                     isSaving = profileUiState.isSaving,
                     onRefresh = {
                         profileViewModel.loadProfile(forceRefresh = true)
                         profileViewModel.loadSettings(forceRefresh = true)
                         profileViewModel.loadProviders(forceRefresh = true)
+                        profileViewModel.loadTrustedDevices(forceRefresh = true)
                     },
                     onBackClick = { popBack() },
                     onFaceIdToggle = { enabled ->
@@ -465,17 +477,43 @@ fun TraveoAppNavigation(
                     onUnlinkProvider = { provider ->
                         profileViewModel.unlinkProvider(provider)
                     },
+                    onDeleteAccount = {
+                        profileViewModel.deleteAccount()
+                    },
                     onShowMessage = { msg ->
                         Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                     },
                     onItemClick = { item ->
                         when (item) {
                             "Log out" -> authViewModel.signOut()
-                            "Trusted devices", "Login activity", "Delete account" -> {
-                                Toast.makeText(context, "$item coming soon", Toast.LENGTH_SHORT).show()
-                            }
+                            "Trusted devices" -> navigateTo(Screen.TRUSTED_DEVICES)
+                            "Login activity" -> navigateTo(Screen.LOGIN_ACTIVITY)
                         }
                     }
+                )
+            }
+            Screen.TRUSTED_DEVICES -> {
+                LaunchedEffect(Unit) {
+                    profileViewModel.loadTrustedDevices(forceRefresh = true)
+                }
+                TrustedDevicesScreen(
+                    devices = profileUiState.trustedDevices,
+                    isLoading = profileUiState.isSecurityLoading,
+                    isSaving = profileUiState.isSaving,
+                    onRefresh = { profileViewModel.loadTrustedDevices(forceRefresh = true) },
+                    onRevokeDevice = { id -> profileViewModel.revokeTrustedDevice(id) },
+                    onBackClick = { popBack() }
+                )
+            }
+            Screen.LOGIN_ACTIVITY -> {
+                LaunchedEffect(Unit) {
+                    profileViewModel.loadLoginActivity(forceRefresh = true)
+                }
+                LoginActivityScreen(
+                    activities = profileUiState.loginActivities,
+                    isLoading = profileUiState.isSecurityLoading,
+                    onRefresh = { profileViewModel.loadLoginActivity(forceRefresh = true) },
+                    onBackClick = { popBack() }
                 )
             }
             Screen.PLAN_SUBSCRIPTION -> {

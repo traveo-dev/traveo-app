@@ -1,6 +1,7 @@
 package com.traveo.app.core.network.di
 
 import android.content.Context
+import android.os.Build
 import com.chuckerteam.chucker.api.ChuckerInterceptor
 import com.traveo.app.BuildConfig
 import com.traveo.app.core.datastore.SessionManager
@@ -52,20 +53,27 @@ object NetworkModule {
         mockApiInterceptor: MockApiInterceptor,
         sessionManager: SessionManager
     ): OkHttpClient {
+        val deviceUserAgent = run {
+            val manufacturer = Build.MANUFACTURER.trim()
+            val model = Build.MODEL.trim()
+            val deviceName = if (model.startsWith(manufacturer, ignoreCase = true)) {
+                model
+            } else {
+                "$manufacturer $model".trim()
+            }
+            "$deviceName (Android ${Build.VERSION.RELEASE})"
+        }
         val authInterceptor = Interceptor { chain ->
             val original = chain.request()
-            if (original.header("Authorization") != null) {
-                return@Interceptor chain.proceed(original)
+            val builder = original.newBuilder()
+                .header("User-Agent", deviceUserAgent)
+            if (original.header("Authorization") == null) {
+                val token = runBlocking { sessionManager.getAccessToken() }
+                if (!token.isNullOrBlank()) {
+                    builder.header("Authorization", "Bearer $token")
+                }
             }
-            val token = runBlocking { sessionManager.getAccessToken() }
-            val request = if (!token.isNullOrBlank()) {
-                original.newBuilder()
-                    .header("Authorization", "Bearer $token")
-                    .build()
-            } else {
-                original
-            }
-            chain.proceed(request)
+            chain.proceed(builder.build())
         }
         val logging = HttpLoggingInterceptor().apply {
             level = if (BuildConfig.DEBUG) {

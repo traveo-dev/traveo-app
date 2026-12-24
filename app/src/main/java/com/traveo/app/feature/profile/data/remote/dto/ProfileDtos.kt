@@ -1,6 +1,8 @@
 package com.traveo.app.feature.profile.data.remote.dto
 
 import com.traveo.app.feature.profile.domain.model.LinkedProvider
+import com.traveo.app.feature.profile.domain.model.LoginActivityItem
+import com.traveo.app.feature.profile.domain.model.TrustedDevice
 import com.traveo.app.feature.profile.domain.model.UserProfile
 import com.traveo.app.feature.profile.domain.model.UserSettings
 import kotlinx.serialization.Serializable
@@ -88,4 +90,46 @@ data class LinkGoogleRequest(
 fun LinkedProviderDto.toDomain(): LinkedProvider = LinkedProvider(
     provider = provider,
     identifier = identifier
+)
+
+@Serializable
+data class LoginActivityDto(
+    val id: String,
+    val deviceInfo: String,
+    val ipAddress: String? = null,
+    val loginAt: String
+)
+
+@Serializable
+data class LoginActivityResponse(
+    val activities: List<LoginActivityDto>
+)
+
+@Serializable
+data class TrustedDeviceDto(
+    val id: String,
+    val deviceInfo: String,
+    val ipAddress: String? = null,
+    val lastActiveAt: String,
+    val isCurrent: Boolean = false
+)
+
+@Serializable
+data class TrustedDevicesResponse(
+    val devices: List<TrustedDeviceDto>
+)
+
+fun LoginActivityDto.toDomain(): LoginActivityItem = LoginActivityItem(
+    id = id,
+    deviceInfo = deviceInfo,
+    ipAddress = ipAddress,
+    loginAt = loginAt
+)
+
+fun TrustedDeviceDto.toDomain(): TrustedDevice = TrustedDevice(
+    id = id,
+    deviceInfo = deviceInfo,
+    ipAddress = ipAddress,
+    lastActiveAt = lastActiveAt,
+    isCurrent = isCurrent
 )

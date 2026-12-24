@@ -1,8 +1,11 @@
 package com.traveo.app.feature.profile.data.remote
 
+import com.traveo.app.feature.auth.data.remote.dto.MessageResponse
 import com.traveo.app.feature.profile.data.remote.dto.LinkGoogleRequest
+import com.traveo.app.feature.profile.data.remote.dto.LoginActivityResponse
 import com.traveo.app.feature.profile.data.remote.dto.ProfileDto
 import com.traveo.app.feature.profile.data.remote.dto.ProvidersResponse
+import com.traveo.app.feature.profile.data.remote.dto.TrustedDevicesResponse
 import com.traveo.app.feature.profile.data.remote.dto.UpdateProfileRequest
 import com.traveo.app.feature.profile.data.remote.dto.UpdateSettingsRequest
 import com.traveo.app.feature.profile.data.remote.dto.UserSettingsDto
@@ -47,4 +50,16 @@ interface ProfileApi {
 
     @DELETE("profile/providers/{provider}")
     suspend fun unlinkProvider(@Path("provider") provider: String): ProvidersResponse
+
+    @GET("profile/login-activity")
+    suspend fun getLoginActivity(): LoginActivityResponse
+
+    @GET("profile/trusted-devices")
+    suspend fun getTrustedDevices(): TrustedDevicesResponse
+
+    @DELETE("profile/trusted-devices/{id}")
+    suspend fun revokeTrustedDevice(@Path("id") id: String): TrustedDevicesResponse
+
+    @DELETE("profile")
+    suspend fun deleteAccount(): MessageResponse
 }

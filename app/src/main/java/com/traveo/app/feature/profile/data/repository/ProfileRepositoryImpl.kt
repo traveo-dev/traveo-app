@@ -2,6 +2,7 @@ package com.traveo.app.feature.profile.data.repository
 
 import android.content.Context
 import android.net.Uri
+import com.google.firebase.auth.FirebaseAuth
 import com.traveo.app.core.common.di.IoDispatcher
 import com.traveo.app.core.common.result.AppResult
 import com.traveo.app.core.common.result.onSuccess
@@ -13,6 +14,8 @@ import com.traveo.app.feature.profile.data.remote.dto.UpdateProfileRequest
 import com.traveo.app.feature.profile.data.remote.dto.UpdateSettingsRequest
 import com.traveo.app.feature.profile.data.remote.dto.toDomain
 import com.traveo.app.feature.profile.domain.model.LinkedProvider
+import com.traveo.app.feature.profile.domain.model.LoginActivityItem
+import com.traveo.app.feature.profile.domain.model.TrustedDevice
 import com.traveo.app.feature.profile.domain.model.UserProfile
 import com.traveo.app.feature.profile.domain.model.UserSettings
 import com.traveo.app.feature.profile.domain.repository.ProfileRepository
@@ -137,6 +140,37 @@ class ProfileRepositoryImpl @Inject constructor(
                 profileApi.unlinkProvider(provider).providers.map { it.toDomain() }
             }
         }
+
+    override suspend fun getLoginActivity(): AppResult<List<LoginActivityItem>> =
+        withContext(ioDispatcher) {
+            safeApiCall(json) {
+                profileApi.getLoginActivity().activities.map { it.toDomain() }
+            }
+        }
+
+    override suspend fun getTrustedDevices(): AppResult<List<TrustedDevice>> =
+        withContext(ioDispatcher) {
+            safeApiCall(json) {
+                profileApi.getTrustedDevices().devices.map { it.toDomain() }
+            }
+        }
+
+    override suspend fun revokeTrustedDevice(id: String): AppResult<List<TrustedDevice>> =
+        withContext(ioDispatcher) {
+            safeApiCall(json) {
+                profileApi.revokeTrustedDevice(id).devices.map { it.toDomain() }
+            }
+        }
+
+    override suspend fun deleteAccount(): AppResult<Unit> = withContext(ioDispatcher) {
+        safeApiCall(json) {
+            profileApi.deleteAccount()
+            Unit
+        }.onSuccess {
+            runCatching { FirebaseAuth.getInstance().signOut() }
+            sessionManager.clearSession()
+        }
+    }
 
     private suspend fun syncSessionDisplay(profile: UserProfile) {
         val current = sessionManager.sessionFlow.first() ?: return
