@@ -3,6 +3,7 @@ package com.traveo.app.feature.profile.domain.repository
 import android.net.Uri
 import com.traveo.app.core.common.result.AppResult
 import com.traveo.app.feature.profile.domain.model.UserProfile
+import com.traveo.app.feature.profile.domain.model.UserSettings
 
 interface ProfileRepository {
     suspend fun getProfile(): AppResult<UserProfile>
@@ -15,4 +16,11 @@ interface ProfileRepository {
     ): AppResult<UserProfile>
     suspend fun uploadAvatar(imageUri: Uri): AppResult<UserProfile>
     suspend fun removeAvatar(): AppResult<UserProfile>
+    suspend fun getSettings(): AppResult<UserSettings>
+    suspend fun updateSettings(
+        faceIdEnabled: Boolean? = null,
+        twoFactorEnabled: Boolean? = null,
+        pushNotifications: Boolean? = null,
+        emailOffers: Boolean? = null
+    ): AppResult<UserSettings>
 }

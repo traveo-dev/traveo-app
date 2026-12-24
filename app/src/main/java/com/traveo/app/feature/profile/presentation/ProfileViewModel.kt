@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.traveo.app.core.common.result.AppResult
+import com.traveo.app.feature.profile.domain.model.UserSettings
 import com.traveo.app.feature.profile.domain.repository.ProfileRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
@@ -117,6 +118,62 @@ class ProfileViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(isSaving = false, errorMessage = result.message)
                     }
+                }
+            }
+        }
+    }
+
+    fun loadSettings(forceRefresh: Boolean = false) {
+        if (_uiState.value.isSettingsLoading) return
+        if (!forceRefresh && _uiState.value.settings != null) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSettingsLoading = true, errorMessage = null) }
+            when (val result = profileRepository.getSettings()) {
+                is AppResult.Success -> {
+                    _uiState.update {
+                        it.copy(settings = result.data, isSettingsLoading = false, errorMessage = null)
+                    }
+                }
+                is AppResult.Error -> {
+                    _uiState.update {
+                        it.copy(isSettingsLoading = false, errorMessage = result.message)
+                    }
+                }
+            }
+        }
+    }
+
+    fun updateSettings(
+        faceIdEnabled: Boolean? = null,
+        twoFactorEnabled: Boolean? = null,
+        pushNotifications: Boolean? = null,
+        emailOffers: Boolean? = null
+    ) {
+        val previous = _uiState.value.settings ?: UserSettings()
+        val optimistic = previous.copy(
+            faceIdEnabled = faceIdEnabled ?: previous.faceIdEnabled,
+            twoFactorEnabled = twoFactorEnabled ?: previous.twoFactorEnabled,
+            pushNotifications = pushNotifications ?: previous.pushNotifications,
+            emailOffers = emailOffers ?: previous.emailOffers
+        )
+        _uiState.update { it.copy(settings = optimistic, errorMessage = null) }
+
+        viewModelScope.launch {
+            when (
+                val result = profileRepository.updateSettings(
+                    faceIdEnabled = faceIdEnabled,
+                    twoFactorEnabled = twoFactorEnabled,
+                    pushNotifications = pushNotifications,
+                    emailOffers = emailOffers
+                )
+            ) {
+                is AppResult.Success -> {
+                    _uiState.update { it.copy(settings = result.data) }
+                }
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(settings = previous, errorMessage = result.message) }
+                    _events.send(ProfileUiEvent.ShowMessage(result.message))
                 }
             }
         }

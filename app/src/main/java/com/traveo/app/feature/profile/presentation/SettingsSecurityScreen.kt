@@ -45,18 +45,26 @@ import com.traveo.app.core.designsystem.shimmer.ShimmerDefaults
 import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
 import com.traveo.app.core.designsystem.shimmer.shimmerPlaceholder
 import com.traveo.app.core.designsystem.theme.TraveoTheme
+import com.traveo.app.feature.profile.domain.model.UserProfile
+import com.traveo.app.feature.profile.domain.model.UserSettings
 
 @Composable
 fun SettingsSecurityScreen(
+    profile: UserProfile? = null,
+    settings: UserSettings? = null,
     isLoading: Boolean? = null,
     onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
+    onFaceIdToggle: (Boolean) -> Unit = {},
+    onTwoFactorToggle: (Boolean) -> Unit = {},
+    onPushNotificationsToggle: (Boolean) -> Unit = {},
+    onEmailOffersToggle: (Boolean) -> Unit = {},
     onItemClick: (String) -> Unit = {}
 ) {
-    var faceIdEnabled by remember { mutableStateOf(true) }
-    var twoFactorEnabled by remember { mutableStateOf(true) }
-    var pushNotificationsEnabled by remember { mutableStateOf(true) }
-    var emailOffersEnabled by remember { mutableStateOf(false) }
+    val faceIdEnabled = settings?.faceIdEnabled ?: false
+    val twoFactorEnabled = settings?.twoFactorEnabled ?: false
+    val pushNotificationsEnabled = settings?.pushNotifications ?: true
+    val emailOffersEnabled = settings?.emailOffers ?: false
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -102,20 +110,20 @@ fun SettingsSecurityScreen(
             Spacer(modifier = Modifier.height(14.dp))
             SettingsCard {
                 NavigationRow(
-                    title = "Change password",
-                    value = "Updated 3 mo ago",
-                    onClick = { onItemClick("Change password") }
+                    title = "Sign-in method",
+                    value = "Email OTP / Google",
+                    onClick = { onItemClick("Sign-in method") }
                 )
                 RowDivider()
                 NavigationRow(
                     title = "Email address",
-                    value = "Johndeo@gmail.com",
+                    value = profile?.email?.ifBlank { null } ?: "Not set",
                     onClick = { onItemClick("Email address") }
                 )
                 RowDivider()
                 NavigationRow(
                     title = "Phone number",
-                    value = "+380 67 ··· 03",
+                    value = profile?.phoneNumber?.ifBlank { null } ?: "Not set",
                     onClick = { onItemClick("Phone number") }
                 )
             }
@@ -130,24 +138,25 @@ fun SettingsSecurityScreen(
                     title = "Face ID sign-in",
                     subtitle = "Unlock the app with biometrics",
                     checked = faceIdEnabled,
-                    onCheckedChange = { faceIdEnabled = it }
+                    onCheckedChange = onFaceIdToggle
                 )
                 RowDivider()
                 ToggleRow(
                     title = "Two-factor authentication",
-                    subtitle = "Code by SMS on new devices",
+                    subtitle = "Extra verification on new devices",
                     checked = twoFactorEnabled,
-                    onCheckedChange = { twoFactorEnabled = it }
+                    onCheckedChange = onTwoFactorToggle
                 )
                 RowDivider()
                 NavigationRow(
                     title = "Trusted devices",
-                    value = "3 active",
+                    value = "Coming soon",
                     onClick = { onItemClick("Trusted devices") }
                 )
                 RowDivider()
                 NavigationRow(
                     title = "Login activity",
+                    value = "Coming soon",
                     onClick = { onItemClick("Login activity") }
                 )
             }
@@ -161,13 +170,13 @@ fun SettingsSecurityScreen(
                 ToggleRow(
                     title = "Push notifications",
                     checked = pushNotificationsEnabled,
-                    onCheckedChange = { pushNotificationsEnabled = it }
+                    onCheckedChange = onPushNotificationsToggle
                 )
                 RowDivider()
                 ToggleRow(
                     title = "Email offers",
                     checked = emailOffersEnabled,
-                    onCheckedChange = { emailOffersEnabled = it }
+                    onCheckedChange = onEmailOffersToggle
                 )
             }
 

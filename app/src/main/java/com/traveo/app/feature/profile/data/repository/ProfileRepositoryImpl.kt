@@ -9,8 +9,10 @@ import com.traveo.app.core.datastore.SessionManager
 import com.traveo.app.core.network.safeApiCall
 import com.traveo.app.feature.profile.data.remote.ProfileApi
 import com.traveo.app.feature.profile.data.remote.dto.UpdateProfileRequest
+import com.traveo.app.feature.profile.data.remote.dto.UpdateSettingsRequest
 import com.traveo.app.feature.profile.data.remote.dto.toDomain
 import com.traveo.app.feature.profile.domain.model.UserProfile
+import com.traveo.app.feature.profile.domain.model.UserSettings
 import com.traveo.app.feature.profile.domain.repository.ProfileRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
@@ -79,6 +81,30 @@ class ProfileRepositoryImpl @Inject constructor(
         safeApiCall(json) {
             profileApi.removeAvatar().toDomain()
         }.onSuccess { syncSessionDisplay(it) }
+    }
+
+    override suspend fun getSettings(): AppResult<UserSettings> = withContext(ioDispatcher) {
+        safeApiCall(json) {
+            profileApi.getSettings().toDomain()
+        }
+    }
+
+    override suspend fun updateSettings(
+        faceIdEnabled: Boolean?,
+        twoFactorEnabled: Boolean?,
+        pushNotifications: Boolean?,
+        emailOffers: Boolean?
+    ): AppResult<UserSettings> = withContext(ioDispatcher) {
+        safeApiCall(json) {
+            profileApi.updateSettings(
+                UpdateSettingsRequest(
+                    faceIdEnabled = faceIdEnabled,
+                    twoFactorEnabled = twoFactorEnabled,
+                    pushNotifications = pushNotifications,
+                    emailOffers = emailOffers
+                )
+            ).toDomain()
+        }
     }
 
     private suspend fun syncSessionDisplay(profile: UserProfile) {

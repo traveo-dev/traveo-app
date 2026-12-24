@@ -1,6 +1,7 @@
 package com.traveo.app.feature.profile.data.remote.dto
 
 import com.traveo.app.feature.profile.domain.model.UserProfile
+import com.traveo.app.feature.profile.domain.model.UserSettings
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -43,3 +44,26 @@ fun ProfileDto.toDomain(): UserProfile {
         homeAirport = homeAirport.orEmpty()
     )
 }
+
+@Serializable
+data class UserSettingsDto(
+    val faceIdEnabled: Boolean,
+    val twoFactorEnabled: Boolean,
+    val pushNotifications: Boolean,
+    val emailOffers: Boolean
+)
+
+@Serializable
+data class UpdateSettingsRequest(
+    val faceIdEnabled: Boolean? = null,
+    val twoFactorEnabled: Boolean? = null,
+    val pushNotifications: Boolean? = null,
+    val emailOffers: Boolean? = null
+)
+
+fun UserSettingsDto.toDomain(): UserSettings = UserSettings(
+    faceIdEnabled = faceIdEnabled,
+    twoFactorEnabled = twoFactorEnabled,
+    pushNotifications = pushNotifications,
+    emailOffers = emailOffers
+)

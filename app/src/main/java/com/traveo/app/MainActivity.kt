@@ -427,11 +427,37 @@ fun TraveoAppNavigation(
                 )
             }
             Screen.SETTINGS_SECURITY -> {
+                LaunchedEffect(Unit) {
+                    if (profileUiState.profile == null) profileViewModel.loadProfile()
+                    if (profileUiState.settings == null) profileViewModel.loadSettings()
+                }
                 SettingsSecurityScreen(
+                    profile = profileUiState.profile,
+                    settings = profileUiState.settings,
+                    isLoading = profileUiState.isSettingsLoading,
+                    onRefresh = {
+                        profileViewModel.loadProfile(forceRefresh = true)
+                        profileViewModel.loadSettings(forceRefresh = true)
+                    },
                     onBackClick = { popBack() },
+                    onFaceIdToggle = { enabled ->
+                        profileViewModel.updateSettings(faceIdEnabled = enabled)
+                    },
+                    onTwoFactorToggle = { enabled ->
+                        profileViewModel.updateSettings(twoFactorEnabled = enabled)
+                    },
+                    onPushNotificationsToggle = { enabled ->
+                        profileViewModel.updateSettings(pushNotifications = enabled)
+                    },
+                    onEmailOffersToggle = { enabled ->
+                        profileViewModel.updateSettings(emailOffers = enabled)
+                    },
                     onItemClick = { item ->
-                        if (item == "Log out") {
-                            authViewModel.signOut()
+                        when (item) {
+                            "Log out" -> authViewModel.signOut()
+                            "Trusted devices", "Login activity", "Delete account" -> {
+                                Toast.makeText(context, "$item coming soon", Toast.LENGTH_SHORT).show()
+                            }
                         }
                     }
                 )

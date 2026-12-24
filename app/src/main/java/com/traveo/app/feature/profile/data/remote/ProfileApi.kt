@@ -2,6 +2,8 @@ package com.traveo.app.feature.profile.data.remote
 
 import com.traveo.app.feature.profile.data.remote.dto.ProfileDto
 import com.traveo.app.feature.profile.data.remote.dto.UpdateProfileRequest
+import com.traveo.app.feature.profile.data.remote.dto.UpdateSettingsRequest
+import com.traveo.app.feature.profile.data.remote.dto.UserSettingsDto
 import okhttp3.MultipartBody
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -24,4 +26,10 @@ interface ProfileApi {
 
     @DELETE("profile/avatar")
     suspend fun removeAvatar(): ProfileDto
+
+    @GET("profile/settings")
+    suspend fun getSettings(): UserSettingsDto
+
+    @PATCH("profile/settings")
+    suspend fun updateSettings(@Body request: UpdateSettingsRequest): UserSettingsDto
 }
