@@ -63,6 +63,7 @@ fun MainScreen(
             }
         }
 
+        // Floating Bottom Navigation Bar
         Box(
             modifier = Modifier
                 .fillMaxWidth()

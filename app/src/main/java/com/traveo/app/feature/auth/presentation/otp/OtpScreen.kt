@@ -59,7 +59,9 @@ enum class OtpType {
 @Composable
 fun OtpScreen(
     otpType: OtpType = OtpType.PHONE,
+    destination: String? = null,
     isLoading: Boolean? = null,
+    errorMessage: String? = null,
     onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
     onInfoClick: () -> Unit = {},
@@ -79,8 +81,16 @@ fun OtpScreen(
     }
 
     val subtitleText = when (otpType) {
-        OtpType.PHONE -> "We have sent the code to the phone\nnumber you provided."
-        OtpType.EMAIL -> "We have sent the code to the email\naddress you provided."
+        OtpType.PHONE -> if (!destination.isNullOrBlank()) {
+            "We have sent the code to\n$destination."
+        } else {
+            "We have sent the code to the phone\nnumber you provided."
+        }
+        OtpType.EMAIL -> if (!destination.isNullOrBlank()) {
+            "We have sent the code to\n$destination."
+        } else {
+            "We have sent the code to the email\naddress you provided."
+        }
     }
 
     Surface(
@@ -179,10 +189,22 @@ fun OtpScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
+            if (!errorMessage.isNullOrBlank()) {
+                Text(
+                    text = errorMessage,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 12.dp)
+                )
+            }
+
             // Continue Button
             Button(
                 onClick = { onContinueClick(otpCode) },
-                enabled = isOtpComplete,
+                enabled = isOtpComplete && isLoading != true,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(58.dp),

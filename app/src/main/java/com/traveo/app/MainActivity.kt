@@ -3,6 +3,7 @@ package com.traveo.app
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -15,15 +16,37 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.chuckerteam.chucker.api.Chucker
 import com.traveo.app.core.designsystem.theme.TraveoTheme
+import com.traveo.app.feature.auth.domain.model.OtpChannel
+import com.traveo.app.feature.auth.presentation.AuthUiEvent
+import com.traveo.app.feature.auth.presentation.AuthViewModel
+import dagger.hilt.android.AndroidEntryPoint
 import com.traveo.app.feature.auth.presentation.login.EmailLoginScreen
 import com.traveo.app.feature.auth.presentation.login.LoginScreen
 import com.traveo.app.feature.auth.presentation.otp.OtpScreen
@@ -90,6 +113,7 @@ private enum class Screen {
     DIRECTIONS
 }
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -103,19 +127,42 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun TraveoAppNavigation() {
+fun TraveoAppNavigation(
+    authViewModel: AuthViewModel = hiltViewModel()
+) {
     var mainSelectedTab by rememberSaveable { mutableIntStateOf(0) }
     val screenStack = remember { mutableStateListOf(Screen.WELCOME) }
     val currentScreen = screenStack.last()
     val context = LocalContext.current
+    val authUiState by authViewModel.uiState.collectAsStateWithLifecycle()
 
     fun navigateTo(screen: Screen) {
         screenStack.add(screen)
     }
 
     fun popBack() {
+        authViewModel.clearError()
         if (screenStack.size > 1) {
             screenStack.removeAt(screenStack.lastIndex)
+        }
+    }
+
+    LaunchedEffect(authViewModel) {
+        authViewModel.events.collect { event ->
+            when (event) {
+                is AuthUiEvent.NavigateToOtp -> {
+                    navigateTo(
+                        if (event.channel == OtpChannel.EMAIL) Screen.OTP_EMAIL else Screen.OTP_PHONE
+                    )
+                }
+                AuthUiEvent.NavigateToHome -> {
+                    screenStack.clear()
+                    screenStack.add(Screen.HOME)
+                }
+                is AuthUiEvent.ShowMessage -> {
+                    Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                }
+            }
         }
     }
 
@@ -124,285 +171,334 @@ fun TraveoAppNavigation() {
         popBack()
     }
 
-    AnimatedContent(
-        targetState = currentScreen,
-        transitionSpec = {
-            when {
-                targetState == Screen.ADD_EXPENSE -> {
-                    (slideInVertically(
-                        animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing)
-                    ) { fullHeight -> fullHeight } + fadeIn(tween(220))) togetherWith
-                        fadeOut(tween(220))
+    Box(modifier = Modifier.fillMaxSize()) {
+        AnimatedContent(
+            targetState = currentScreen,
+            transitionSpec = {
+                when {
+                    targetState == Screen.ADD_EXPENSE -> {
+                        (slideInVertically(
+                            animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing)
+                        ) { fullHeight -> fullHeight } + fadeIn(tween(220))) togetherWith
+                            fadeOut(tween(220))
+                    }
+                    initialState == Screen.ADD_EXPENSE -> {
+                        fadeIn(tween(220)) togetherWith
+                            (slideOutVertically(
+                                animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing)
+                            ) { fullHeight -> fullHeight } + fadeOut(tween(240)))
+                    }
+                    else -> fadeIn(tween(180)) togetherWith fadeOut(tween(180))
                 }
-                initialState == Screen.ADD_EXPENSE -> {
-                    fadeIn(tween(220)) togetherWith
-                        (slideOutVertically(
-                            animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing)
-                        ) { fullHeight -> fullHeight } + fadeOut(tween(240)))
-                }
-                else -> fadeIn(tween(180)) togetherWith fadeOut(tween(180))
+            },
+            label = "traveo_screen_transition"
+        ) { screen ->
+            when (screen) {
+            Screen.WELCOME -> {
+                WelcomeScreen(
+                    isLoading = authUiState.isLoading,
+                    onSignInClick = {
+                        authViewModel.clearError()
+                        navigateTo(Screen.LOGIN_PHONE)
+                    },
+                    onEmailSignInClick = {
+                        authViewModel.clearError()
+                        navigateTo(Screen.LOGIN_EMAIL)
+                    },
+                    onGoogleSignInClick = { authViewModel.signInWithGoogle() },
+                    onGoogleTokenReceived = { idToken ->
+                        authViewModel.signInWithGoogle(idToken)
+                    }
+                )
             }
-        },
-        label = "traveo_screen_transition"
-    ) { screen ->
-        when (screen) {
-        Screen.WELCOME -> {
-            WelcomeScreen(
-                onSignInClick = { navigateTo(Screen.LOGIN_PHONE) },
-                onGoogleSignInClick = {
-                    screenStack.clear()
-                    screenStack.add(Screen.HOME)
-                }
-            )
-        }
-        Screen.LOGIN_PHONE -> {
-            LoginScreen(
-                onBackClick = { popBack() },
-                onInfoClick = {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://traveo.com"))
-                    context.startActivity(intent)
-                },
-                onContinueClick = { dialCode, phoneNumber -> navigateTo(Screen.OTP_PHONE) },
-                onGoogleSignInClick = {
-                    screenStack.clear()
-                    screenStack.add(Screen.HOME)
-                },
-                onEmailSignInClick = { navigateTo(Screen.LOGIN_EMAIL) }
-            )
-        }
-        Screen.LOGIN_EMAIL -> {
-            EmailLoginScreen(
-                onBackClick = { popBack() },
-                onInfoClick = {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://traveo.com"))
-                    context.startActivity(intent)
-                },
-                onContinueClick = { email -> navigateTo(Screen.OTP_EMAIL) },
-                onGoogleSignInClick = {
-                    screenStack.clear()
-                    screenStack.add(Screen.HOME)
-                },
-                onPhoneSignInClick = { navigateTo(Screen.LOGIN_PHONE) }
-            )
-        }
-        Screen.OTP_PHONE -> {
-            OtpScreen(
-                otpType = OtpType.PHONE,
-                onBackClick = { popBack() },
-                onInfoClick = {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://traveo.com"))
-                    context.startActivity(intent)
-                },
-                onContinueClick = { otpCode ->
-                    screenStack.clear()
-                    screenStack.add(Screen.HOME)
-                }
-            )
-        }
-        Screen.OTP_EMAIL -> {
-            OtpScreen(
-                otpType = OtpType.EMAIL,
-                onBackClick = { popBack() },
-                onInfoClick = {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://traveo.com"))
-                    context.startActivity(intent)
-                },
-                onContinueClick = { otpCode ->
-                    screenStack.clear()
-                    screenStack.add(Screen.HOME)
-                }
-            )
-        }
-        Screen.HOME -> {
-            MainScreen(
-                selectedTab = mainSelectedTab,
-                onTabSelected = { mainSelectedTab = it },
-                onSearchClick = { navigateTo(Screen.SEARCH) },
-                onResortClick = { navigateTo(Screen.RESORT_DETAIL) },
-                onAddTripClick = { navigateTo(Screen.CREATE_TRIP_DATES) },
-                onTripDetailClick = { navigateTo(Screen.TRIP_DETAIL) },
-                onProfileSearchClick = { navigateTo(Screen.SEARCH_PROFILE) },
-                onProfileUpgradeClick = { navigateTo(Screen.UPGRADE_PRO) },
-                onProfileSettingClick = { settingName ->
-                    val targetScreen = when (settingName) {
-                        "Profile Details" -> Screen.EDIT_PROFILE
-                        "Settings & Security" -> Screen.SETTINGS_SECURITY
-                        "Plan & Subscription" -> Screen.PLAN_SUBSCRIPTION
-                        "Passengers & Documents" -> Screen.PASSENGERS_DOCS
-                        "Travel Preferences" -> Screen.TRAVEL_PREFERENCES
-                        "Payment Methods" -> Screen.PAYMENT_METHODS
-                        "Language & Currency" -> Screen.LANGUAGE_CURRENCY
-                        "Help & Support" -> Screen.HELP_SUPPORT
-                        "Privacy Policy" -> Screen.PRIVACY_POLICY
-                        else -> null
+            Screen.LOGIN_PHONE -> {
+                LoginScreen(
+                    isLoading = authUiState.isLoading,
+                    errorMessage = authUiState.errorMessage,
+                    onBackClick = { popBack() },
+                    onInfoClick = {
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://traveo.com"))
+                        context.startActivity(intent)
+                    },
+                    onContinueClick = { dialCode, phoneNumber ->
+                        authViewModel.requestPhoneOtp(dialCode, phoneNumber)
+                    },
+                    onGoogleSignInClick = { authViewModel.signInWithGoogle() },
+                    onGoogleTokenReceived = { idToken ->
+                        authViewModel.signInWithGoogle(idToken)
+                    },
+                    onEmailSignInClick = {
+                        authViewModel.clearError()
+                        navigateTo(Screen.LOGIN_EMAIL)
                     }
-                    if (targetScreen != null) {
-                        navigateTo(targetScreen)
+                )
+            }
+            Screen.LOGIN_EMAIL -> {
+                EmailLoginScreen(
+                    isLoading = authUiState.isLoading,
+                    errorMessage = authUiState.errorMessage,
+                    onBackClick = { popBack() },
+                    onInfoClick = {
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://traveo.com"))
+                        context.startActivity(intent)
+                    },
+                    onContinueClick = { email ->
+                        authViewModel.requestEmailOtp(email)
+                    },
+                    onGoogleSignInClick = { authViewModel.signInWithGoogle() },
+                    onGoogleTokenReceived = { idToken ->
+                        authViewModel.signInWithGoogle(idToken)
+                    },
+                    onPhoneSignInClick = {
+                        authViewModel.clearError()
+                        navigateTo(Screen.LOGIN_PHONE)
                     }
-                }
-            )
-        }
-        Screen.SEARCH -> {
-            SearchScreen(
-                onBackClick = { popBack() },
-                onResortClick = { navigateTo(Screen.RESORT_DETAIL) }
-            )
-        }
-        Screen.RESORT_DETAIL -> {
-            ResortDetailScreen(
-                onBackClick = { popBack() },
-                onCallClick = {
-                    val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:+62361701888"))
-                    context.startActivity(intent)
-                },
-                onBookClick = { }
-            )
-        }
-        Screen.SEARCH_PROFILE -> {
-            SearchProfileScreen(
-                onBackClick = { popBack() },
-                onResultClick = { result ->
-                    when (result) {
-                        "Payment Methods" -> navigateTo(Screen.PAYMENT_METHODS)
-                        "Plan & Subscription" -> navigateTo(Screen.PLAN_SUBSCRIPTION)
+                )
+            }
+            Screen.OTP_PHONE -> {
+                OtpScreen(
+                    otpType = OtpType.PHONE,
+                    destination = authUiState.pendingChallenge?.destination,
+                    isLoading = authUiState.isLoading,
+                    errorMessage = authUiState.errorMessage,
+                    onBackClick = { popBack() },
+                    onInfoClick = {
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://traveo.com"))
+                        context.startActivity(intent)
+                    },
+                    onResendClick = { authViewModel.resendOtp() },
+                    onContinueClick = { otpCode ->
+                        authViewModel.verifyOtp(otpCode)
                     }
-                }
-            )
+                )
+            }
+            Screen.OTP_EMAIL -> {
+                OtpScreen(
+                    otpType = OtpType.EMAIL,
+                    destination = authUiState.pendingChallenge?.destination,
+                    isLoading = authUiState.isLoading,
+                    errorMessage = authUiState.errorMessage,
+                    onBackClick = { popBack() },
+                    onInfoClick = {
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://traveo.com"))
+                        context.startActivity(intent)
+                    },
+                    onResendClick = { authViewModel.resendOtp() },
+                    onContinueClick = { otpCode ->
+                        authViewModel.verifyOtp(otpCode)
+                    }
+                )
+            }
+            Screen.HOME -> {
+                MainScreen(
+                    selectedTab = mainSelectedTab,
+                    onTabSelected = { mainSelectedTab = it },
+                    onSearchClick = { navigateTo(Screen.SEARCH) },
+                    onResortClick = { navigateTo(Screen.RESORT_DETAIL) },
+                    onAddTripClick = { navigateTo(Screen.CREATE_TRIP_DATES) },
+                    onTripDetailClick = { navigateTo(Screen.TRIP_DETAIL) },
+                    onProfileSearchClick = { navigateTo(Screen.SEARCH_PROFILE) },
+                    onProfileUpgradeClick = { navigateTo(Screen.UPGRADE_PRO) },
+                    onProfileSettingClick = { settingName ->
+                        val targetScreen = when (settingName) {
+                            "Profile Details" -> Screen.EDIT_PROFILE
+                            "Settings & Security" -> Screen.SETTINGS_SECURITY
+                            "Plan & Subscription" -> Screen.PLAN_SUBSCRIPTION
+                            "Passengers & Documents" -> Screen.PASSENGERS_DOCS
+                            "Travel Preferences" -> Screen.TRAVEL_PREFERENCES
+                            "Payment Methods" -> Screen.PAYMENT_METHODS
+                            "Language & Currency" -> Screen.LANGUAGE_CURRENCY
+                            "Help & Support" -> Screen.HELP_SUPPORT
+                            "Privacy Policy" -> Screen.PRIVACY_POLICY
+                            else -> null
+                        }
+                        if (targetScreen != null) {
+                            navigateTo(targetScreen)
+                        }
+                    }
+                )
+            }
+            Screen.SEARCH -> {
+                SearchScreen(
+                    onBackClick = { popBack() },
+                    onResortClick = { navigateTo(Screen.RESORT_DETAIL) }
+                )
+            }
+            Screen.RESORT_DETAIL -> {
+                ResortDetailScreen(
+                    onBackClick = { popBack() },
+                    onCallClick = {
+                        val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:+62361701888"))
+                        context.startActivity(intent)
+                    },
+                    onBookClick = { }
+                )
+            }
+            Screen.SEARCH_PROFILE -> {
+                SearchProfileScreen(
+                    onBackClick = { popBack() },
+                    onResultClick = { result ->
+                        when (result) {
+                            "Payment Methods" -> navigateTo(Screen.PAYMENT_METHODS)
+                            "Plan & Subscription" -> navigateTo(Screen.PLAN_SUBSCRIPTION)
+                        }
+                    }
+                )
+            }
+            Screen.EDIT_PROFILE -> {
+                EditProfileScreen(
+                    onBackClick = { popBack() },
+                    onSaveClick = { popBack() }
+                )
+            }
+            Screen.UPGRADE_PRO -> {
+                UpgradeProScreen(
+                    onBackClick = { popBack() },
+                    onStartTrialClick = { popBack() }
+                )
+            }
+            Screen.SETTINGS_SECURITY -> {
+                SettingsSecurityScreen(
+                    onBackClick = { popBack() }
+                )
+            }
+            Screen.PLAN_SUBSCRIPTION -> {
+                PlanSubscriptionScreen(
+                    onBackClick = { popBack() },
+                    onUpgradeClick = { navigateTo(Screen.UPGRADE_PRO) },
+                    onBillingClick = { item ->
+                        if (item == "Payment method") navigateTo(Screen.PAYMENT_METHODS)
+                    }
+                )
+            }
+            Screen.PASSENGERS_DOCS -> {
+                PassengersDocsScreen(
+                    onBackClick = { popBack() }
+                )
+            }
+            Screen.TRAVEL_PREFERENCES -> {
+                TravelPreferencesScreen(
+                    onBackClick = { popBack() }
+                )
+            }
+            Screen.PAYMENT_METHODS -> {
+                PaymentMethodsScreen(
+                    onBackClick = { popBack() }
+                )
+            }
+            Screen.LANGUAGE_CURRENCY -> {
+                LanguageCurrencyScreen(
+                    onBackClick = { popBack() }
+                )
+            }
+            Screen.HELP_SUPPORT -> {
+                HelpSupportScreen(
+                    onBackClick = { popBack() },
+                    onPrivacyPolicyClick = { navigateTo(Screen.PRIVACY_POLICY) }
+                )
+            }
+            Screen.PRIVACY_POLICY -> {
+                PrivacyPolicyScreen(
+                    onBackClick = { popBack() }
+                )
+            }
+            Screen.CREATE_TRIP_DATES -> {
+                CreateTripDatesScreen(
+                    onBackClick = { popBack() },
+                    onContinueClick = { navigateTo(Screen.CREATE_TRIP_CITIES) }
+                )
+            }
+            Screen.CREATE_TRIP_CITIES -> {
+                CreateTripCitiesScreen(
+                    onBackClick = { popBack() },
+                    onContinueClick = { navigateTo(Screen.INVITE_FRIENDS) }
+                )
+            }
+            Screen.INVITE_FRIENDS -> {
+                InviteFriendsScreen(
+                    onBackClick = { popBack() },
+                    onDoneClick = { navigateTo(Screen.TRIP_DETAIL) }
+                )
+            }
+            Screen.TRIP_DETAIL -> {
+                TripDetailScreen(
+                    onBackClick = { popBack() },
+                    onMembersClick = { navigateTo(Screen.TRIP_MEMBERS) },
+                    onAddExpenseClick = { navigateTo(Screen.ADD_EXPENSE) },
+                    onAddEventClick = { navigateTo(Screen.ADD_TRANSPORT) },
+                    onEventClick = { navigateTo(Screen.EVENT_DETAIL) }
+                )
+            }
+            Screen.TRIP_MEMBERS -> {
+                TripMembersScreen(
+                    onBackClick = { popBack() },
+                    onInviteMoreClick = { navigateTo(Screen.INVITE_FRIENDS) }
+                )
+            }
+            Screen.TRIP_BUDGET -> {
+                TripBudgetScreen(
+                    onBackClick = { popBack() },
+                    onAddExpenseClick = { navigateTo(Screen.ADD_EXPENSE) }
+                )
+            }
+            Screen.ADD_EXPENSE -> {
+                AddExpenseScreen(
+                    onBackClick = { popBack() },
+                    onAddExpenseClick = { popBack() }
+                )
+            }
+            Screen.TRIP_TIMELINE -> {
+                TripTimelineScreen(
+                    onBackClick = { popBack() },
+                    onAddEventClick = { navigateTo(Screen.ADD_TRANSPORT) },
+                    onEventClick = { navigateTo(Screen.EVENT_DETAIL) }
+                )
+            }
+            Screen.TRIP_MAP -> {
+                TripMapScreen(
+                    onBackClick = { popBack() },
+                    onBuildRouteClick = { navigateTo(Screen.EVENT_DETAIL) }
+                )
+            }
+            Screen.ADD_TRANSPORT -> {
+                AddTransportScreen(
+                    onBackClick = { popBack() },
+                    onAddClick = { popBack() }
+                )
+            }
+            Screen.EVENT_DETAIL -> {
+                EventDetailScreen(
+                    onBackClick = { popBack() },
+                    onHowToGetThereClick = { navigateTo(Screen.DIRECTIONS) },
+                    onEditEventClick = { navigateTo(Screen.ADD_TRANSPORT) }
+                )
+            }
+            Screen.DIRECTIONS -> {
+                DirectionsScreen(
+                    onBackClick = { popBack() },
+                    onSaveToTripClick = { popBack() }
+                )
+            }
         }
-        Screen.EDIT_PROFILE -> {
-            EditProfileScreen(
-                onBackClick = { popBack() },
-                onSaveClick = { popBack() }
-            )
         }
-        Screen.UPGRADE_PRO -> {
-            UpgradeProScreen(
-                onBackClick = { popBack() },
-                onStartTrialClick = { popBack() }
-            )
+
+        // Global Debug Chucker Floating Button (Visible everywhere in DEBUG builds)
+        if (BuildConfig.DEBUG) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(bottom = 32.dp, end = 20.dp)
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFF1E1E1E))
+                    .clickable {
+                        val intent = Chucker.getLaunchIntent(context)
+                        context.startActivity(intent)
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(text = "🐛", fontSize = 20.sp)
+            }
         }
-        Screen.SETTINGS_SECURITY -> {
-            SettingsSecurityScreen(
-                onBackClick = { popBack() }
-            )
-        }
-        Screen.PLAN_SUBSCRIPTION -> {
-            PlanSubscriptionScreen(
-                onBackClick = { popBack() },
-                onUpgradeClick = { navigateTo(Screen.UPGRADE_PRO) },
-                onBillingClick = { item ->
-                    if (item == "Payment method") navigateTo(Screen.PAYMENT_METHODS)
-                }
-            )
-        }
-        Screen.PASSENGERS_DOCS -> {
-            PassengersDocsScreen(
-                onBackClick = { popBack() }
-            )
-        }
-        Screen.TRAVEL_PREFERENCES -> {
-            TravelPreferencesScreen(
-                onBackClick = { popBack() }
-            )
-        }
-        Screen.PAYMENT_METHODS -> {
-            PaymentMethodsScreen(
-                onBackClick = { popBack() }
-            )
-        }
-        Screen.LANGUAGE_CURRENCY -> {
-            LanguageCurrencyScreen(
-                onBackClick = { popBack() }
-            )
-        }
-        Screen.HELP_SUPPORT -> {
-            HelpSupportScreen(
-                onBackClick = { popBack() },
-                onPrivacyPolicyClick = { navigateTo(Screen.PRIVACY_POLICY) }
-            )
-        }
-        Screen.PRIVACY_POLICY -> {
-            PrivacyPolicyScreen(
-                onBackClick = { popBack() }
-            )
-        }
-        Screen.CREATE_TRIP_DATES -> {
-            CreateTripDatesScreen(
-                onBackClick = { popBack() },
-                onContinueClick = { navigateTo(Screen.CREATE_TRIP_CITIES) }
-            )
-        }
-        Screen.CREATE_TRIP_CITIES -> {
-            CreateTripCitiesScreen(
-                onBackClick = { popBack() },
-                onContinueClick = { navigateTo(Screen.INVITE_FRIENDS) }
-            )
-        }
-        Screen.INVITE_FRIENDS -> {
-            InviteFriendsScreen(
-                onBackClick = { popBack() },
-                onDoneClick = { navigateTo(Screen.TRIP_DETAIL) }
-            )
-        }
-        Screen.TRIP_DETAIL -> {
-            TripDetailScreen(
-                onBackClick = { popBack() },
-                onMembersClick = { navigateTo(Screen.TRIP_MEMBERS) },
-                onAddExpenseClick = { navigateTo(Screen.ADD_EXPENSE) },
-                onAddEventClick = { navigateTo(Screen.ADD_TRANSPORT) },
-                onEventClick = { navigateTo(Screen.EVENT_DETAIL) }
-            )
-        }
-        Screen.TRIP_MEMBERS -> {
-            TripMembersScreen(
-                onBackClick = { popBack() },
-                onInviteMoreClick = { navigateTo(Screen.INVITE_FRIENDS) }
-            )
-        }
-        Screen.TRIP_BUDGET -> {
-            TripBudgetScreen(
-                onBackClick = { popBack() },
-                onAddExpenseClick = { navigateTo(Screen.ADD_EXPENSE) }
-            )
-        }
-        Screen.ADD_EXPENSE -> {
-            AddExpenseScreen(
-                onBackClick = { popBack() },
-                onAddExpenseClick = { popBack() }
-            )
-        }
-        Screen.TRIP_TIMELINE -> {
-            TripTimelineScreen(
-                onBackClick = { popBack() },
-                onAddEventClick = { navigateTo(Screen.ADD_TRANSPORT) },
-                onEventClick = { navigateTo(Screen.EVENT_DETAIL) }
-            )
-        }
-        Screen.TRIP_MAP -> {
-            TripMapScreen(
-                onBackClick = { popBack() },
-                onBuildRouteClick = { navigateTo(Screen.EVENT_DETAIL) }
-            )
-        }
-        Screen.ADD_TRANSPORT -> {
-            AddTransportScreen(
-                onBackClick = { popBack() },
-                onAddClick = { popBack() }
-            )
-        }
-        Screen.EVENT_DETAIL -> {
-            EventDetailScreen(
-                onBackClick = { popBack() },
-                onHowToGetThereClick = { navigateTo(Screen.DIRECTIONS) },
-                onEditEventClick = { navigateTo(Screen.ADD_TRANSPORT) }
-            )
-        }
-        Screen.DIRECTIONS -> {
-            DirectionsScreen(
-                onBackClick = { popBack() },
-                onSaveToTripClick = { popBack() }
-            )
-        }
-    }
     }
 }
