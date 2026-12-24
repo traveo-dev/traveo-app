@@ -51,6 +51,8 @@ fun MainScreen(
         Box(modifier = Modifier.fillMaxSize()) {
             when (selectedTab) {
                 0 -> HomeScreen(
+                    avatarUrl = userProfile?.avatarUrl,
+                    isAvatarLoading = isProfileLoading == true,
                     onSearchClick = onSearchClick,
                     onResortClick = onResortClick
                 )

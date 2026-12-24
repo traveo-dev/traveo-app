@@ -37,8 +37,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import com.traveo.app.R
+import com.traveo.app.core.designsystem.component.ProfileAvatar
 import com.traveo.app.core.designsystem.shimmer.ShimmerDefaults
 import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
 import com.traveo.app.core.designsystem.shimmer.shimmer
@@ -135,33 +135,12 @@ fun ProfileScreen(
                         .padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(50.dp)
-                            .clip(CircleShape)
-                            .shimmer(visible = refreshing, shape = CircleShape)
-                    ) {
-                        if (!refreshing) {
-                            val avatarUrl = profile?.avatarUrl
-                            if (!avatarUrl.isNullOrBlank()) {
-                                AsyncImage(
-                                    model = avatarUrl,
-                                    contentDescription = "Profile photo",
-                                    placeholder = painterResource(id = R.drawable.img_profile_logo),
-                                    error = painterResource(id = R.drawable.img_profile_logo),
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentScale = ContentScale.Crop
-                                )
-                            } else {
-                                Image(
-                                    painter = painterResource(id = R.drawable.img_profile_logo),
-                                    contentDescription = "Profile photo",
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentScale = ContentScale.Crop
-                                )
-                            }
-                        }
-                    }
+                    ProfileAvatar(
+                        avatarUrl = profile?.avatarUrl,
+                        isLoading = refreshing,
+                        contentDescription = "Profile photo",
+                        modifier = Modifier.size(50.dp)
+                    )
 
                     Spacer(modifier = Modifier.width(14.dp))
 

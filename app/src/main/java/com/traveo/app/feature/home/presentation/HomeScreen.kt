@@ -40,6 +40,7 @@ import com.traveo.app.R
 import com.traveo.app.core.designsystem.component.CategoryChips
 import com.traveo.app.core.designsystem.component.DefaultSearchPlaceholders
 import com.traveo.app.core.designsystem.component.FeaturedResortCard
+import com.traveo.app.core.designsystem.component.ProfileAvatar
 import com.traveo.app.core.designsystem.component.SampleResorts
 import com.traveo.app.core.designsystem.component.TraveoSearchBar
 import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
@@ -59,6 +60,8 @@ val categoryList = listOf(
 
 @Composable
 fun HomeScreen(
+    avatarUrl: String? = null,
+    isAvatarLoading: Boolean = false,
     isLoading: Boolean? = null,
     onRefresh: (() -> Unit)? = null,
     onNotificationClick: () -> Unit = {},
@@ -91,19 +94,12 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(50.dp)
-                            .clip(CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.img_profile_logo),
-                            contentDescription = "Profile Logo",
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
-                        )
-                    }
+                    ProfileAvatar(
+                        avatarUrl = avatarUrl,
+                        isLoading = isAvatarLoading || refreshing,
+                        contentDescription = "Profile Logo",
+                        modifier = Modifier.size(50.dp)
+                    )
 
                     Image(
                         painter = painterResource(id = R.drawable.logo),
