@@ -8,23 +8,18 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class RequestOtpRequest(
-    val channel: String,
-    val destination: String
+    val identifier: String,
+    val type: String
 )
 
 @Serializable
 data class RequestOtpResponse(
-    val challengeId: String,
-    val destination: String,
-    val channel: String,
-    val resendCooldownSeconds: Int
+    val message: String
 )
 
 @Serializable
 data class VerifyOtpRequest(
-    val challengeId: String,
-    val channel: String,
-    val destination: String,
+    val identifier: String,
     val code: String
 )
 
@@ -36,32 +31,46 @@ data class GoogleSignInRequest(
 @Serializable
 data class AuthUserDto(
     val id: String,
-    val displayName: String,
+    val identifier: String? = null,
+    val type: String? = null,
+    val displayName: String? = null,
     val email: String? = null,
     val phoneNumber: String? = null
 )
 
 @Serializable
 data class AuthSessionResponse(
-    val accessToken: String,
+    val token: String? = null,
+    val accessToken: String? = null,
     val user: AuthUserDto
 )
 
-fun RequestOtpResponse.toDomain(): OtpChallenge = OtpChallenge(
-    challengeId = challengeId,
+fun RequestOtpResponse.toDomain(
+    channel: OtpChannel,
+    destination: String
+): OtpChallenge = OtpChallenge(
+    challengeId = destination,
     destination = destination,
-    channel = if (channel.equals("EMAIL", ignoreCase = true)) OtpChannel.EMAIL else OtpChannel.PHONE,
-    resendCooldownSeconds = resendCooldownSeconds
+    channel = channel,
+    resendCooldownSeconds = 39
 )
 
-fun AuthUserDto.toDomain(): AuthUser = AuthUser(
-    id = id,
-    displayName = displayName,
-    email = email,
-    phoneNumber = phoneNumber
-)
+fun AuthUserDto.toDomain(): AuthUser {
+    val resolvedEmail = email ?: if (type.equals("email", ignoreCase = true)) identifier else null
+    val resolvedPhone = phoneNumber ?: if (type.equals("phone", ignoreCase = true)) identifier else null
+    val resolvedName = displayName
+        ?: identifier?.substringBefore("@")?.replaceFirstChar(Char::uppercase)
+        ?: "Traveo User"
+
+    return AuthUser(
+        id = id,
+        displayName = resolvedName,
+        email = resolvedEmail,
+        phoneNumber = resolvedPhone
+    )
+}
 
 fun AuthSessionResponse.toDomain(): AuthSession = AuthSession(
-    accessToken = accessToken,
+    accessToken = token ?: accessToken.orEmpty(),
     user = user.toDomain()
 )

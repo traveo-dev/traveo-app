@@ -43,25 +43,23 @@ class AuthApiMockPipelineTest {
     @Test
     fun `requestOtp and verifyOtp succeed through Retrofit mock pipeline`() = runTest {
         val otpResult = safeApiCall(json) {
-            authApi.requestOtp(RequestOtpRequest(channel = "EMAIL", destination = "alex@traveo.com"))
+            authApi.requestOtp(RequestOtpRequest(identifier = "alex@traveo.com", type = "email"))
         }
         assertTrue(otpResult is AppResult.Success)
-        val challenge = (otpResult as AppResult.Success).data
-        assertEquals("alex@traveo.com", challenge.destination)
+        val response = (otpResult as AppResult.Success).data
+        assertEquals("OTP sent successfully", response.message)
 
         val verifyResult = safeApiCall(json) {
             authApi.verifyOtp(
                 VerifyOtpRequest(
-                    challengeId = challenge.challengeId,
-                    channel = "EMAIL",
-                    destination = challenge.destination,
+                    identifier = "alex@traveo.com",
                     code = "123456"
                 )
             )
         }
         assertTrue(verifyResult is AppResult.Success)
         val session = (verifyResult as AppResult.Success).data
-        assertEquals("alex@traveo.com", session.user.email)
+        assertEquals("alex@traveo.com", session.user.identifier)
     }
 
     @Test
@@ -69,9 +67,7 @@ class AuthApiMockPipelineTest {
         val errorResult = safeApiCall(json) {
             authApi.verifyOtp(
                 VerifyOtpRequest(
-                    challengeId = "chl_123",
-                    channel = "PHONE",
-                    destination = "+1 5551234567",
+                    identifier = "+1 5551234567",
                     code = "000000"
                 )
             )

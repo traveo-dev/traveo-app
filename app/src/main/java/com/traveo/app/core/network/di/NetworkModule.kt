@@ -31,7 +31,8 @@ abstract class NetworkBindingsModule {
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
 
-    private const val BASE_URL = "https://traveo-api-ktqm.vercel.app/"
+    private const val BASE_URL = "http://localhost:3000/"
+    // private const val BASE_URL = "https://traveo-api-ktqm.vercel.app/"
 
     @Provides
     @Singleton

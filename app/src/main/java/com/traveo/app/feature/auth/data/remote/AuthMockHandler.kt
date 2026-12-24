@@ -48,12 +48,9 @@ class AuthMockHandler @Inject constructor(
     }
 
     private fun handleRequestOtp(rawBody: String): MockHttpResponse {
-        val payload = json.decodeFromString<RequestOtpRequest>(rawBody)
+        json.decodeFromString<RequestOtpRequest>(rawBody)
         val response = RequestOtpResponse(
-            challengeId = "chl_${UUID.randomUUID().toString().take(8)}",
-            destination = payload.destination,
-            channel = payload.channel,
-            resendCooldownSeconds = 39
+            message = "OTP sent successfully"
         )
         return MockHttpResponse(
             code = 200,
@@ -75,18 +72,13 @@ class AuthMockHandler @Inject constructor(
             )
         }
 
-        val isEmail = payload.channel.equals("EMAIL", ignoreCase = true)
+        val isEmail = payload.identifier.contains("@")
         val response = AuthSessionResponse(
-            accessToken = "mock_jwt_${UUID.randomUUID().toString().take(12)}",
+            token = "mock_jwt_${UUID.randomUUID().toString().take(12)}",
             user = AuthUserDto(
                 id = "usr_01",
-                displayName = if (isEmail) {
-                    payload.destination.substringBefore("@").replaceFirstChar(Char::uppercase)
-                } else {
-                    "Traveo Explorer"
-                },
-                email = if (isEmail) payload.destination else null,
-                phoneNumber = if (!isEmail) payload.destination else null
+                identifier = payload.identifier,
+                type = if (isEmail) "email" else "phone"
             )
         )
         return MockHttpResponse(

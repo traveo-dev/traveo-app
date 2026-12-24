@@ -1,5 +1,6 @@
 package com.traveo.app.feature.auth.data.remote.firebase
 
+import android.util.Log
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.tasks.await
 
@@ -24,6 +25,9 @@ class FirebaseAuthHelper {
             val user = authResult.user ?: return Result.failure(Exception("User is null"))
             val tokenResult = user.getIdToken(true).await()
             val firebaseIdToken = tokenResult.token ?: return Result.failure(Exception("ID Token is null"))
+
+            // Temporary LOG
+            Log.d("AUTH", "idToken=$firebaseIdToken")
 
             Result.success(firebaseIdToken)
         } catch (e: Exception) {

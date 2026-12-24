@@ -35,22 +35,23 @@ class AuthRepositoryImpl @Inject constructor(
         safeApiCall(json) {
             authApi.requestOtp(
                 RequestOtpRequest(
-                    channel = OtpChannel.PHONE.name,
-                    destination = destination
+                    identifier = destination,
+                    type = "phone"
                 )
-            ).toDomain()
+            ).toDomain(OtpChannel.PHONE, destination)
         }
     }
 
     override suspend fun requestEmailOtp(email: String): AppResult<OtpChallenge> =
         withContext(ioDispatcher) {
+            val trimmedEmail = email.trim()
             safeApiCall(json) {
                 authApi.requestOtp(
                     RequestOtpRequest(
-                        channel = OtpChannel.EMAIL.name,
-                        destination = email
+                        identifier = trimmedEmail,
+                        type = "email"
                     )
-                ).toDomain()
+                ).toDomain(OtpChannel.EMAIL, trimmedEmail)
             }
         }
 
@@ -63,10 +64,8 @@ class AuthRepositoryImpl @Inject constructor(
         safeApiCall(json) {
             authApi.verifyOtp(
                 VerifyOtpRequest(
-                    challengeId = challengeId,
-                    channel = channel.name,
-                    destination = destination,
-                    code = code
+                    identifier = destination.trim(),
+                    code = code.trim()
                 )
             ).toDomain()
         }.onSuccess { persistSession(it) }
