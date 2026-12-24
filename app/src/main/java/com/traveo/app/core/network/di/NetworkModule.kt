@@ -3,6 +3,7 @@ package com.traveo.app.core.network.di
 import android.content.Context
 import com.chuckerteam.chucker.api.ChuckerInterceptor
 import com.traveo.app.BuildConfig
+import com.traveo.app.core.datastore.SessionManager
 import com.traveo.app.core.network.mock.MockApiInterceptor
 import com.traveo.app.core.network.mock.MockRouteHandler
 import dagger.Module
@@ -11,7 +12,9 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.Multibinds
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
@@ -46,8 +49,24 @@ object NetworkModule {
     @Singleton
     fun provideOkHttpClient(
         @ApplicationContext context: Context,
-        mockApiInterceptor: MockApiInterceptor
+        mockApiInterceptor: MockApiInterceptor,
+        sessionManager: SessionManager
     ): OkHttpClient {
+        val authInterceptor = Interceptor { chain ->
+            val original = chain.request()
+            if (original.header("Authorization") != null) {
+                return@Interceptor chain.proceed(original)
+            }
+            val token = runBlocking { sessionManager.getAccessToken() }
+            val request = if (!token.isNullOrBlank()) {
+                original.newBuilder()
+                    .header("Authorization", "Bearer $token")
+                    .build()
+            } else {
+                original
+            }
+            chain.proceed(request)
+        }
         val logging = HttpLoggingInterceptor().apply {
             level = if (BuildConfig.DEBUG) {
                 HttpLoggingInterceptor.Level.BODY
@@ -56,6 +75,7 @@ object NetworkModule {
             }
         }
         return OkHttpClient.Builder()
+            .addInterceptor(authInterceptor)
             .addInterceptor(ChuckerInterceptor(context))
             .addInterceptor(mockApiInterceptor)
             .addInterceptor(logging)

@@ -3,17 +3,21 @@ package com.traveo.app.feature.auth.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.traveo.app.core.common.result.AppResult
+import com.traveo.app.core.datastore.SessionManager
 import com.traveo.app.feature.auth.domain.model.OtpChannel
 import com.traveo.app.feature.auth.domain.usecase.RequestEmailOtpUseCase
 import com.traveo.app.feature.auth.domain.usecase.RequestPhoneOtpUseCase
 import com.traveo.app.feature.auth.domain.usecase.SignInWithGoogleUseCase
+import com.traveo.app.feature.auth.domain.usecase.SignOutUseCase
 import com.traveo.app.feature.auth.domain.usecase.VerifyOtpUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -23,8 +27,13 @@ class AuthViewModel @Inject constructor(
     private val requestPhoneOtpUseCase: RequestPhoneOtpUseCase,
     private val requestEmailOtpUseCase: RequestEmailOtpUseCase,
     private val verifyOtpUseCase: VerifyOtpUseCase,
-    private val signInWithGoogleUseCase: SignInWithGoogleUseCase
+    private val signInWithGoogleUseCase: SignInWithGoogleUseCase,
+    private val signOutUseCase: SignOutUseCase,
+    sessionManager: SessionManager
 ) : ViewModel() {
+
+    val isLoggedIn: StateFlow<Boolean?> = sessionManager.isLoggedIn
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val _uiState = MutableStateFlow(AuthUiState())
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
@@ -135,6 +144,14 @@ class AuthViewModel @Inject constructor(
                     _uiState.update { it.copy(isLoading = false, errorMessage = result.message) }
                 }
             }
+        }
+    }
+
+    fun signOut() {
+        viewModelScope.launch {
+            signOutUseCase()
+            _uiState.value = AuthUiState()
+            _events.send(AuthUiEvent.NavigateToWelcome)
         }
     }
 

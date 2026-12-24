@@ -29,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -131,10 +132,23 @@ fun TraveoAppNavigation(
     authViewModel: AuthViewModel = hiltViewModel()
 ) {
     var mainSelectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var hasResolvedInitialSession by rememberSaveable { mutableStateOf(false) }
     val screenStack = remember { mutableStateListOf(Screen.WELCOME) }
     val currentScreen = screenStack.last()
     val context = LocalContext.current
     val authUiState by authViewModel.uiState.collectAsStateWithLifecycle()
+    val isLoggedIn by authViewModel.isLoggedIn.collectAsStateWithLifecycle()
+
+    LaunchedEffect(isLoggedIn) {
+        val loggedIn = isLoggedIn ?: return@LaunchedEffect
+        if (!hasResolvedInitialSession) {
+            hasResolvedInitialSession = true
+            if (loggedIn) {
+                screenStack.clear()
+                screenStack.add(Screen.HOME)
+            }
+        }
+    }
 
     fun navigateTo(screen: Screen) {
         screenStack.add(screen)
@@ -159,6 +173,11 @@ fun TraveoAppNavigation(
                     screenStack.clear()
                     screenStack.add(Screen.HOME)
                 }
+                AuthUiEvent.NavigateToWelcome -> {
+                    mainSelectedTab = 0
+                    screenStack.clear()
+                    screenStack.add(Screen.WELCOME)
+                }
                 is AuthUiEvent.ShowMessage -> {
                     Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
                 }
@@ -169,6 +188,11 @@ fun TraveoAppNavigation(
     // Intercept System Hardware / Gesture Back Press
     BackHandler(enabled = screenStack.size > 1) {
         popBack()
+    }
+
+    if (!hasResolvedInitialSession) {
+        Box(modifier = Modifier.fillMaxSize())
+        return
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -359,7 +383,12 @@ fun TraveoAppNavigation(
             }
             Screen.SETTINGS_SECURITY -> {
                 SettingsSecurityScreen(
-                    onBackClick = { popBack() }
+                    onBackClick = { popBack() },
+                    onItemClick = { item ->
+                        if (item == "Log out") {
+                            authViewModel.signOut()
+                        }
+                    }
                 )
             }
             Screen.PLAN_SUBSCRIPTION -> {

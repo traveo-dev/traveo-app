@@ -2,6 +2,7 @@ package com.traveo.app.feature.auth.data.remote
 
 import com.traveo.app.feature.auth.data.remote.dto.AuthSessionResponse
 import com.traveo.app.feature.auth.data.remote.dto.GoogleSignInRequest
+import com.traveo.app.feature.auth.data.remote.dto.MessageResponse
 import com.traveo.app.feature.auth.data.remote.dto.RequestOtpRequest
 import com.traveo.app.feature.auth.data.remote.dto.RequestOtpResponse
 import com.traveo.app.feature.auth.data.remote.dto.VerifyOtpRequest
@@ -17,4 +18,7 @@ interface AuthApi {
 
     @POST("auth/firebase")
     suspend fun signInWithGoogle(@Body request: GoogleSignInRequest): AuthSessionResponse
+
+    @POST("auth/logout")
+    suspend fun logout(): MessageResponse
 }

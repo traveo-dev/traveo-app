@@ -12,5 +12,6 @@ data class AuthUiState(
 sealed interface AuthUiEvent {
     data class NavigateToOtp(val channel: OtpChannel) : AuthUiEvent
     data object NavigateToHome : AuthUiEvent
+    data object NavigateToWelcome : AuthUiEvent
     data class ShowMessage(val message: String) : AuthUiEvent
 }

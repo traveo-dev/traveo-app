@@ -24,6 +24,11 @@ data class VerifyOtpRequest(
 )
 
 @Serializable
+data class MessageResponse(
+    val message: String
+)
+
+@Serializable
 data class GoogleSignInRequest(
     val idToken: String
 )

@@ -1,5 +1,6 @@
 package com.traveo.app.feature.auth.data.repository
 
+import com.google.firebase.auth.FirebaseAuth
 import com.traveo.app.core.common.di.IoDispatcher
 import com.traveo.app.core.common.result.AppResult
 import com.traveo.app.core.common.result.onSuccess
@@ -80,6 +81,8 @@ class AuthRepositoryImpl @Inject constructor(
 
     override suspend fun signOut() {
         withContext(ioDispatcher) {
+            runCatching { authApi.logout() }
+            runCatching { FirebaseAuth.getInstance().signOut() }
             sessionManager.clearSession()
         }
     }
