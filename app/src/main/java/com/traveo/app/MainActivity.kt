@@ -1,13 +1,19 @@
 package com.traveo.app
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -56,6 +62,9 @@ import com.traveo.app.feature.auth.presentation.welcome.WelcomeScreen
 import com.traveo.app.feature.home.presentation.ResortDetailScreen
 import com.traveo.app.feature.home.presentation.SearchScreen
 import com.traveo.app.feature.main.presentation.MainScreen
+import com.traveo.app.feature.notifications.presentation.NotificationsScreen
+import com.traveo.app.feature.notifications.presentation.NotificationsUiEvent
+import com.traveo.app.feature.notifications.presentation.NotificationsViewModel
 import com.traveo.app.feature.profile.presentation.EditProfileScreen
 import com.traveo.app.feature.profile.presentation.HelpSupportScreen
 import com.traveo.app.feature.profile.presentation.LanguageCurrencyScreen
@@ -91,6 +100,7 @@ private enum class Screen {
     OTP_PHONE,
     OTP_EMAIL,
     HOME,
+    NOTIFICATIONS,
     SEARCH,
     RESORT_DETAIL,
     SEARCH_PROFILE,
@@ -136,7 +146,8 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun TraveoAppNavigation(
     authViewModel: AuthViewModel = hiltViewModel(),
-    profileViewModel: ProfileViewModel = hiltViewModel()
+    profileViewModel: ProfileViewModel = hiltViewModel(),
+    notificationsViewModel: NotificationsViewModel = hiltViewModel()
 ) {
     var mainSelectedTab by rememberSaveable { mutableIntStateOf(0) }
     var hasResolvedInitialSession by rememberSaveable { mutableStateOf(false) }
@@ -146,6 +157,25 @@ fun TraveoAppNavigation(
     val authUiState by authViewModel.uiState.collectAsStateWithLifecycle()
     val isLoggedIn by authViewModel.isLoggedIn.collectAsStateWithLifecycle()
     val profileUiState by profileViewModel.uiState.collectAsStateWithLifecycle()
+    val notificationsUiState by notificationsViewModel.uiState.collectAsStateWithLifecycle()
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { /* Permission result handled silently */ }
+
+    fun syncNotificationsAndPermissions() {
+        notificationsViewModel.syncFcmToken()
+        notificationsViewModel.loadNotifications()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
 
     LaunchedEffect(isLoggedIn) {
         val loggedIn = isLoggedIn ?: return@LaunchedEffect
@@ -155,9 +185,11 @@ fun TraveoAppNavigation(
                 screenStack.clear()
                 screenStack.add(Screen.HOME)
                 profileViewModel.loadProfile()
+                syncNotificationsAndPermissions()
             }
         } else if (loggedIn) {
             profileViewModel.loadProfile()
+            syncNotificationsAndPermissions()
         }
     }
 
@@ -184,10 +216,12 @@ fun TraveoAppNavigation(
                     screenStack.clear()
                     screenStack.add(Screen.HOME)
                     profileViewModel.loadProfile(forceRefresh = true)
+                    syncNotificationsAndPermissions()
                 }
                 AuthUiEvent.NavigateToWelcome -> {
                     mainSelectedTab = 0
                     profileViewModel.clearSessionState()
+                    notificationsViewModel.clearSessionState()
                     screenStack.clear()
                     screenStack.add(Screen.WELCOME)
                 }
@@ -204,10 +238,21 @@ fun TraveoAppNavigation(
                 ProfileUiEvent.ProfileSaved -> popBack()
                 ProfileUiEvent.AccountDeleted -> {
                     mainSelectedTab = 0
+                    notificationsViewModel.clearSessionState()
                     screenStack.clear()
                     screenStack.add(Screen.WELCOME)
                 }
                 is ProfileUiEvent.ShowMessage -> {
+                    Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(notificationsViewModel) {
+        notificationsViewModel.events.collect { event ->
+            when (event) {
+                is NotificationsUiEvent.ShowMessage -> {
                     Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
                 }
             }
@@ -347,6 +392,7 @@ fun TraveoAppNavigation(
                     selectedTab = mainSelectedTab,
                     onTabSelected = { mainSelectedTab = it },
                     onSearchClick = { navigateTo(Screen.SEARCH) },
+                    onNotificationClick = { navigateTo(Screen.NOTIFICATIONS) },
                     onResortClick = { navigateTo(Screen.RESORT_DETAIL) },
                     onAddTripClick = { navigateTo(Screen.CREATE_TRIP_DATES) },
                     onTripDetailClick = { navigateTo(Screen.TRIP_DETAIL) },
@@ -355,6 +401,7 @@ fun TraveoAppNavigation(
                     userProfile = profileUiState.profile,
                     isProfileLoading = profileUiState.isLoading,
                     profileErrorMessage = profileUiState.errorMessage,
+                    unreadNotificationCount = notificationsUiState.unreadCount,
                     onProfileRefresh = { profileViewModel.loadProfile(forceRefresh = true) },
                     onProfileSettingClick = { settingName ->
                         val targetScreen = when (settingName) {
@@ -373,6 +420,23 @@ fun TraveoAppNavigation(
                             navigateTo(targetScreen)
                         }
                     }
+                )
+            }
+            Screen.NOTIFICATIONS -> {
+                LaunchedEffect(Unit) {
+                    notificationsViewModel.loadNotifications(forceRefresh = true)
+                }
+                NotificationsScreen(
+                    notifications = notificationsUiState.notifications,
+                    unreadCount = notificationsUiState.unreadCount,
+                    isLoading = notificationsUiState.isLoading,
+                    isSendingTest = notificationsUiState.isSendingTest,
+                    errorMessage = notificationsUiState.errorMessage,
+                    onRefresh = { notificationsViewModel.loadNotifications(forceRefresh = true) },
+                    onNotificationClick = { id -> notificationsViewModel.markAsRead(id) },
+                    onMarkAllRead = { notificationsViewModel.markAllAsRead() },
+                    onSendTestClick = { notificationsViewModel.sendTestNotification() },
+                    onBackClick = { popBack() }
                 )
             }
             Screen.SEARCH -> {

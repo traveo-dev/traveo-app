@@ -35,6 +35,7 @@ fun MainScreen(
     selectedTab: Int = 0,
     onTabSelected: (Int) -> Unit = {},
     onSearchClick: () -> Unit = {},
+    onNotificationClick: () -> Unit = {},
     onResortClick: () -> Unit = {},
     onAddTripClick: () -> Unit = {},
     onTripDetailClick: () -> Unit = {},
@@ -44,6 +45,7 @@ fun MainScreen(
     userProfile: UserProfile? = null,
     isProfileLoading: Boolean? = null,
     profileErrorMessage: String? = null,
+    unreadNotificationCount: Int = 0,
     onProfileRefresh: (() -> Unit)? = null
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
@@ -53,6 +55,8 @@ fun MainScreen(
                 0 -> HomeScreen(
                     avatarUrl = userProfile?.avatarUrl,
                     isAvatarLoading = isProfileLoading == true,
+                    unreadNotificationCount = unreadNotificationCount,
+                    onNotificationClick = onNotificationClick,
                     onSearchClick = onSearchClick,
                     onResortClick = onResortClick
                 )

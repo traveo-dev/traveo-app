@@ -62,6 +62,7 @@ val categoryList = listOf(
 fun HomeScreen(
     avatarUrl: String? = null,
     isAvatarLoading: Boolean = false,
+    unreadNotificationCount: Int = 0,
     isLoading: Boolean? = null,
     onRefresh: (() -> Unit)? = null,
     onNotificationClick: () -> Unit = {},
@@ -122,6 +123,16 @@ fun HomeScreen(
                             tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(24.dp)
                         )
+                        if (unreadNotificationCount > 0) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(top = 12.dp, end = 12.dp)
+                                    .size(9.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primary)
+                            )
+                        }
                     }
                 }
 
