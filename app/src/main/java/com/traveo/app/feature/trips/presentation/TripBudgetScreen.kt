@@ -51,6 +51,8 @@ import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
 import com.traveo.app.core.designsystem.shimmer.shimmer
 import com.traveo.app.core.designsystem.theme.SuccessGreen
 import com.traveo.app.core.designsystem.theme.TraveoTheme
+import com.traveo.app.feature.trips.domain.model.TripBudgetData
+import kotlin.math.roundToInt
 
 // Accent colors for the Food / Activities categories. The theme has no token for these yet.
 private val FoodOrange = Color(0xFFFF9F1C)
@@ -178,16 +180,41 @@ internal fun TripBudgetTabContent(
     isLoading: Boolean,
     selectedFilterIndex: Int,
     onFilterSelected: (Int) -> Unit,
+    budgetData: TripBudgetData? = null,
     modifier: Modifier = Modifier
 ) {
     val primary = MaterialTheme.colorScheme.primary
-    val categories = remember(primary) {
-        listOf(
-            BudgetCategory(R.drawable.ic_bed, "Stays", "3 bookings", 620, SuccessGreen),
-            BudgetCategory(R.drawable.ic_car, "Transport", "7 expenses", 318, primary),
-            BudgetCategory(R.drawable.ic_food, "Food", "12 expenses", 196, FoodOrange),
-            BudgetCategory(R.drawable.ic_ticket, "Activities", "4 tickets", 106, ActivitiesPurple)
-        )
+    val remainingValue = budgetData?.remaining ?: 760.0
+    val totalBudgetValue = budgetData?.totalBudget ?: 2000.0
+    val totalSpentValue = budgetData?.totalSpent ?: 1240.0
+    val usedPercentValue = budgetData?.usedPercent ?: 62
+    val perPersonValue = budgetData?.perPerson ?: 310.0
+
+    val categories = remember(primary, budgetData) {
+        if (budgetData == null) {
+            listOf(
+                BudgetCategory(R.drawable.ic_bed, "Stays", "3 bookings", 620, SuccessGreen),
+                BudgetCategory(R.drawable.ic_car, "Transport", "7 expenses", 318, primary),
+                BudgetCategory(R.drawable.ic_food, "Food", "12 expenses", 196, FoodOrange),
+                BudgetCategory(R.drawable.ic_ticket, "Activities", "4 tickets", 106, ActivitiesPurple)
+            )
+        } else {
+            budgetData.categories.map { cat ->
+                val (iconRes, title, color) = when (cat.category.lowercase()) {
+                    "stay" -> Triple(R.drawable.ic_bed, "Stays", SuccessGreen)
+                    "transport" -> Triple(R.drawable.ic_car, "Transport", primary)
+                    "food" -> Triple(R.drawable.ic_food, "Food", FoodOrange)
+                    else -> Triple(R.drawable.ic_ticket, "Activities", ActivitiesPurple)
+                }
+                BudgetCategory(
+                    iconRes = iconRes,
+                    name = title,
+                    subtitle = "${cat.count} expense${if (cat.count == 1) "" else "s"}",
+                    amount = cat.totalAmount.roundToInt(),
+                    accent = color
+                )
+            }
+        }
     }
 
     Column(
@@ -209,7 +236,7 @@ internal fun TripBudgetTabContent(
             ) {
                 Column {
                     Text(
-                        text = "$760.00",
+                        text = "$${String.format(java.util.Locale.US, "%.2f", remainingValue)}",
                         style = MaterialTheme.typography.headlineLarge.copy(
                             fontSize = 32.sp,
                             lineHeight = 40.sp,
@@ -224,7 +251,7 @@ internal fun TripBudgetTabContent(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "left of $2,000 trip budget",
+                        text = "left of $${totalBudgetValue.roundToInt()} trip budget",
                         style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
                         color = MaterialTheme.colorScheme.outline,
                         modifier = Modifier.shimmer(
@@ -247,7 +274,7 @@ internal fun TripBudgetTabContent(
                         .padding(horizontal = 14.dp, vertical = 9.dp)
                 ) {
                     Text(
-                        text = "62% used",
+                        text = "$usedPercentValue% used",
                         style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
                         color = Color.White.copy(alpha = 0.8f),
                         maxLines = 1
@@ -274,7 +301,7 @@ internal fun TripBudgetTabContent(
                     Box(
                         modifier = Modifier
                             .fillMaxHeight()
-                            .fillMaxWidth(0.62f)
+                            .fillMaxWidth((usedPercentValue / 100f).coerceIn(0f, 1f))
                             .clip(RoundedCornerShape(50))
                             .background(primary)
                     )
@@ -288,9 +315,9 @@ internal fun TripBudgetTabContent(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                BudgetStatTile(label = "Spent", value = "$1,240", isLoading = isLoading, modifier = Modifier.weight(1f))
-                BudgetStatTile(label = "Per person", value = "$310", isLoading = isLoading, modifier = Modifier.weight(1f))
-                BudgetStatTile(label = "Days left", value = "5", isLoading = isLoading, modifier = Modifier.weight(1f))
+                BudgetStatTile(label = "Spent", value = "$${totalSpentValue.roundToInt()}", isLoading = isLoading, modifier = Modifier.weight(1f))
+                BudgetStatTile(label = "Per person", value = "$${perPersonValue.roundToInt()}", isLoading = isLoading, modifier = Modifier.weight(1f))
+                BudgetStatTile(label = "Expenses", value = "${budgetData?.expenses?.size ?: 0}", isLoading = isLoading, modifier = Modifier.weight(1f))
             }
         }
 

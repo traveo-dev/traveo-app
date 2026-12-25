@@ -269,4 +269,48 @@ class TripsViewModel @Inject constructor(
             }
         }
     }
+
+    fun loadTripBudget(tripId: String, forceRefresh: Boolean = false) {
+        val current = _uiState.value
+        if (current.isBudgetLoading) return
+        if (!forceRefresh && current.tripBudget != null && current.selectedTrip?.id == tripId) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBudgetLoading = true) }
+            when (val result = tripsRepository.getTripBudget(tripId)) {
+                is AppResult.Success -> {
+                    _uiState.update {
+                        it.copy(tripBudget = result.data, isBudgetLoading = false)
+                    }
+                }
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(isBudgetLoading = false) }
+                    _events.send(TripsUiEvent.ShowMessage(result.message))
+                }
+            }
+        }
+    }
+
+    fun addTripExpense(
+        tripId: String,
+        title: String,
+        amount: Double,
+        category: String
+    ) {
+        if (_uiState.value.isSavingExpense) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSavingExpense = true) }
+            when (val result = tripsRepository.createTripExpense(tripId, title, amount, category)) {
+                is AppResult.Success -> {
+                    _uiState.update { it.copy(isSavingExpense = false) }
+                    loadTripBudget(tripId, forceRefresh = true)
+                    _events.send(TripsUiEvent.ExpenseAdded)
+                }
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(isSavingExpense = false) }
+                    _events.send(TripsUiEvent.ShowMessage(result.message))
+                }
+            }
+        }
+    }
 }

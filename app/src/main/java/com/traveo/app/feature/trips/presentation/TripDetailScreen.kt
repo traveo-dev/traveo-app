@@ -63,6 +63,7 @@ import com.traveo.app.core.designsystem.shimmer.ShimmerTone
 import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
 import com.traveo.app.core.designsystem.shimmer.shimmer
 import com.traveo.app.core.designsystem.theme.TraveoTheme
+import com.traveo.app.feature.trips.domain.model.TripBudgetData
 import com.traveo.app.feature.trips.domain.model.TripEventModel
 import com.traveo.app.feature.trips.domain.model.TripSummary
 import java.text.SimpleDateFormat
@@ -106,6 +107,7 @@ private fun formatHeroDateRange(startIso: String, endIso: String): String {
 fun TripDetailScreen(
     trip: TripSummary? = null,
     events: List<TripEventModel> = emptyList(),
+    budgetData: TripBudgetData? = null,
     isLoading: Boolean? = null,
     onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
@@ -369,7 +371,8 @@ fun TripDetailScreen(
                                     3 -> TripBudgetTabContent(
                                         isLoading = refreshing,
                                         selectedFilterIndex = selectedBudgetFilterIndex,
-                                        onFilterSelected = { selectedBudgetFilterIndex = it }
+                                        onFilterSelected = { selectedBudgetFilterIndex = it },
+                                        budgetData = budgetData
                                     )
                                 }
                             }

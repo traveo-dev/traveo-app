@@ -6,12 +6,15 @@ import com.traveo.app.core.network.safeApiCall
 import com.traveo.app.feature.trips.data.remote.TripsApi
 import com.traveo.app.feature.trips.data.remote.dto.CreateTripDestinationRequestDto
 import com.traveo.app.feature.trips.data.remote.dto.CreateTripEventRequestDto
+import com.traveo.app.feature.trips.data.remote.dto.CreateTripExpenseRequestDto
 import com.traveo.app.feature.trips.data.remote.dto.CreateTripRequestDto
 import com.traveo.app.feature.trips.data.remote.dto.InviteToTripRequestDto
 import com.traveo.app.feature.trips.data.remote.dto.UpdateMemberRoleRequestDto
 import com.traveo.app.feature.trips.data.remote.dto.toDomain
 import com.traveo.app.feature.trips.domain.model.CreateTripDraftDestination
+import com.traveo.app.feature.trips.domain.model.TripBudgetData
 import com.traveo.app.feature.trips.domain.model.TripEventModel
+import com.traveo.app.feature.trips.domain.model.TripExpenseModel
 import com.traveo.app.feature.trips.domain.model.TripMembersData
 import com.traveo.app.feature.trips.domain.model.TripSummary
 import com.traveo.app.feature.trips.domain.repository.TripsRepository
@@ -127,4 +130,29 @@ class TripsRepositoryImpl @Inject constructor(
                 tripsApi.deleteTripEvent(tripId, eventId)
             }
         }
+
+    override suspend fun getTripBudget(tripId: String): AppResult<TripBudgetData> =
+        withContext(ioDispatcher) {
+            safeApiCall(json) {
+                tripsApi.getTripExpenses(tripId).toDomain()
+            }
+        }
+
+    override suspend fun createTripExpense(
+        tripId: String,
+        title: String,
+        amount: Double,
+        category: String
+    ): AppResult<TripExpenseModel> = withContext(ioDispatcher) {
+        safeApiCall(json) {
+            tripsApi.createTripExpense(
+                tripId,
+                CreateTripExpenseRequestDto(
+                    title = title,
+                    amount = amount,
+                    category = category
+                )
+            ).expense.toDomain()
+        }
+    }
 }

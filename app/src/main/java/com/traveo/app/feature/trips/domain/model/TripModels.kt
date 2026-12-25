@@ -74,3 +74,31 @@ data class TripEventModel(
     val cost: Double?,
     val tags: List<String>
 )
+
+data class TripBudgetCategoryModel(
+    val category: String,
+    val count: Int,
+    val totalAmount: Double
+)
+
+data class TripExpenseModel(
+    val id: String,
+    val tripId: String,
+    val title: String,
+    val amount: Double,
+    val currency: String,
+    val category: String,
+    val paidBy: String,
+    val paidByName: String,
+    val date: String
+)
+
+data class TripBudgetData(
+    val totalBudget: Double,
+    val totalSpent: Double,
+    val remaining: Double,
+    val usedPercent: Int,
+    val perPerson: Double,
+    val categories: List<TripBudgetCategoryModel>,
+    val expenses: List<TripExpenseModel>
+)

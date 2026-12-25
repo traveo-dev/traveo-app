@@ -2,10 +2,13 @@ package com.traveo.app.feature.trips.data.remote
 
 import com.traveo.app.feature.trips.data.remote.dto.CreateTripEventRequestDto
 import com.traveo.app.feature.trips.data.remote.dto.CreateTripEventResponseDto
+import com.traveo.app.feature.trips.data.remote.dto.CreateTripExpenseRequestDto
+import com.traveo.app.feature.trips.data.remote.dto.CreateTripExpenseResponseDto
 import com.traveo.app.feature.trips.data.remote.dto.CreateTripRequestDto
 import com.traveo.app.feature.trips.data.remote.dto.CreateTripResponseDto
 import com.traveo.app.feature.trips.data.remote.dto.InviteToTripRequestDto
 import com.traveo.app.feature.trips.data.remote.dto.TripEventsResponseDto
+import com.traveo.app.feature.trips.data.remote.dto.TripExpensesResponseDto
 import com.traveo.app.feature.trips.data.remote.dto.TripMembersResponseDto
 import com.traveo.app.feature.trips.data.remote.dto.TripSummaryDto
 import com.traveo.app.feature.trips.data.remote.dto.TripsListResponseDto
@@ -58,4 +61,13 @@ interface TripsApi {
         @Path("id") tripId: String,
         @Path("eventId") eventId: String
     )
+
+    @GET("trips/{id}/expenses")
+    suspend fun getTripExpenses(@Path("id") tripId: String): TripExpensesResponseDto
+
+    @POST("trips/{id}/expenses")
+    suspend fun createTripExpense(
+        @Path("id") tripId: String,
+        @Body request: CreateTripExpenseRequestDto
+    ): CreateTripExpenseResponseDto
 }

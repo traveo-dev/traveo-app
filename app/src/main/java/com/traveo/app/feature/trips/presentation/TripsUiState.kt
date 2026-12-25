@@ -1,6 +1,7 @@
 package com.traveo.app.feature.trips.presentation
 
 import com.traveo.app.feature.trips.domain.model.CreateTripDraftDestination
+import com.traveo.app.feature.trips.domain.model.TripBudgetData
 import com.traveo.app.feature.trips.domain.model.TripEventModel
 import com.traveo.app.feature.trips.domain.model.TripMemberModel
 import com.traveo.app.feature.trips.domain.model.TripPendingInviteModel
@@ -30,7 +31,10 @@ data class TripsUiState(
     val tripEvents: List<TripEventModel> = emptyList(),
     val selectedEvent: TripEventModel? = null,
     val isEventsLoading: Boolean = false,
-    val isSavingEvent: Boolean = false
+    val isSavingEvent: Boolean = false,
+    val tripBudget: TripBudgetData? = null,
+    val isBudgetLoading: Boolean = false,
+    val isSavingExpense: Boolean = false
 )
 
 sealed interface TripsUiEvent {
@@ -38,4 +42,5 @@ sealed interface TripsUiEvent {
     data class TripCreated(val tripId: String) : TripsUiEvent
     data object InvitesSent : TripsUiEvent
     data object EventAdded : TripsUiEvent
+    data object ExpenseAdded : TripsUiEvent
 }

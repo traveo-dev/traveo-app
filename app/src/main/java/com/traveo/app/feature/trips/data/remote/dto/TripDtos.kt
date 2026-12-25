@@ -1,8 +1,11 @@
 package com.traveo.app.feature.trips.data.remote.dto
 
 import com.traveo.app.feature.trips.domain.model.LiveTransit
+import com.traveo.app.feature.trips.domain.model.TripBudgetCategoryModel
+import com.traveo.app.feature.trips.domain.model.TripBudgetData
 import com.traveo.app.feature.trips.domain.model.TripDestination
 import com.traveo.app.feature.trips.domain.model.TripEventModel
+import com.traveo.app.feature.trips.domain.model.TripExpenseModel
 import com.traveo.app.feature.trips.domain.model.TripMemberModel
 import com.traveo.app.feature.trips.domain.model.TripMembersData
 import com.traveo.app.feature.trips.domain.model.TripPendingInviteModel
@@ -144,6 +147,50 @@ data class CreateTripEventResponseDto(
     val message: String = "Event added!"
 )
 
+@Serializable
+data class TripBudgetCategoryDto(
+    val category: String,
+    val count: Int = 0,
+    val totalAmount: Double = 0.0
+)
+
+@Serializable
+data class TripExpenseDto(
+    val id: String,
+    val tripId: String,
+    val title: String,
+    val amount: Double,
+    val currency: String = "USD",
+    val category: String,
+    val paidBy: String,
+    val paidByName: String = "You",
+    val date: String
+)
+
+@Serializable
+data class TripExpensesResponseDto(
+    val totalBudget: Double,
+    val totalSpent: Double,
+    val remaining: Double,
+    val usedPercent: Int,
+    val perPerson: Double,
+    val categories: List<TripBudgetCategoryDto> = emptyList(),
+    val expenses: List<TripExpenseDto> = emptyList()
+)
+
+@Serializable
+data class CreateTripExpenseRequestDto(
+    val title: String,
+    val amount: Double,
+    val category: String
+)
+
+@Serializable
+data class CreateTripExpenseResponseDto(
+    val expense: TripExpenseDto,
+    val message: String = "Expense added!"
+)
+
 fun TripDestinationDto.toDomain() = TripDestination(
     id = id,
     city = city,
@@ -211,4 +258,32 @@ fun TripEventDto.toDomain() = TripEventModel(
     endTime = endTime,
     cost = cost,
     tags = tags
+)
+
+fun TripBudgetCategoryDto.toDomain() = TripBudgetCategoryModel(
+    category = category,
+    count = count,
+    totalAmount = totalAmount
+)
+
+fun TripExpenseDto.toDomain() = TripExpenseModel(
+    id = id,
+    tripId = tripId,
+    title = title,
+    amount = amount,
+    currency = currency,
+    category = category,
+    paidBy = paidBy,
+    paidByName = paidByName,
+    date = date
+)
+
+fun TripExpensesResponseDto.toDomain() = TripBudgetData(
+    totalBudget = totalBudget,
+    totalSpent = totalSpent,
+    remaining = remaining,
+    usedPercent = usedPercent,
+    perPerson = perPerson,
+    categories = categories.map { it.toDomain() },
+    expenses = expenses.map { it.toDomain() }
 )

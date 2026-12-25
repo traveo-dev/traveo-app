@@ -2,7 +2,9 @@ package com.traveo.app.feature.trips.domain.repository
 
 import com.traveo.app.core.common.result.AppResult
 import com.traveo.app.feature.trips.domain.model.CreateTripDraftDestination
+import com.traveo.app.feature.trips.domain.model.TripBudgetData
 import com.traveo.app.feature.trips.domain.model.TripEventModel
+import com.traveo.app.feature.trips.domain.model.TripExpenseModel
 import com.traveo.app.feature.trips.domain.model.TripMembersData
 import com.traveo.app.feature.trips.domain.model.TripSummary
 
@@ -29,4 +31,11 @@ interface TripsRepository {
         cost: Double? = null
     ): AppResult<TripEventModel>
     suspend fun deleteTripEvent(tripId: String, eventId: String): AppResult<Unit>
+    suspend fun getTripBudget(tripId: String): AppResult<TripBudgetData>
+    suspend fun createTripExpense(
+        tripId: String,
+        title: String,
+        amount: Double,
+        category: String
+    ): AppResult<TripExpenseModel>
 }

@@ -291,6 +291,10 @@ fun TraveoAppNavigation(
                     Toast.makeText(context, "Added to trip!", Toast.LENGTH_SHORT).show()
                     popBack()
                 }
+                TripsUiEvent.ExpenseAdded -> {
+                    Toast.makeText(context, "Expense added!", Toast.LENGTH_SHORT).show()
+                    popBack()
+                }
             }
         }
     }
@@ -769,15 +773,18 @@ fun TraveoAppNavigation(
                 LaunchedEffect(activeTrip?.id) {
                     if (activeTrip != null) {
                         tripsViewModel.loadTripEvents(activeTrip.id)
+                        tripsViewModel.loadTripBudget(activeTrip.id)
                     }
                 }
                 TripDetailScreen(
                     trip = activeTrip,
                     events = tripsUiState.tripEvents,
-                    isLoading = tripsUiState.isEventsLoading,
+                    budgetData = tripsUiState.tripBudget,
+                    isLoading = tripsUiState.isEventsLoading || tripsUiState.isBudgetLoading,
                     onRefresh = {
                         if (activeTrip != null) {
                             tripsViewModel.loadTripEvents(activeTrip.id, forceRefresh = true)
+                            tripsViewModel.loadTripBudget(activeTrip.id, forceRefresh = true)
                         }
                     },
                     onBackClick = { popBack() },
@@ -828,9 +835,17 @@ fun TraveoAppNavigation(
                 )
             }
             Screen.ADD_EXPENSE -> {
+                val activeTrip = tripsUiState.selectedTrip
                 AddExpenseScreen(
+                    isLoading = tripsUiState.isSavingExpense,
                     onBackClick = { popBack() },
-                    onAddExpenseClick = { popBack() }
+                    onAddExpenseClick = { title, amount, category ->
+                        if (activeTrip != null) {
+                            tripsViewModel.addTripExpense(activeTrip.id, title, amount, category)
+                        } else {
+                            popBack()
+                        }
+                    }
                 )
             }
             Screen.TRIP_TIMELINE -> {

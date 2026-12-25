@@ -159,7 +159,7 @@ fun AddExpenseScreen(
     isLoading: Boolean? = null,
     onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
-    onAddExpenseClick: () -> Unit = {}
+    onAddExpenseClick: (title: String, amount: Double, category: String) -> Unit = { _, _, _ -> }
 ) {
     var amountText by remember { mutableStateOf("128.00") }
     var selectedCategoryIndex by remember { mutableIntStateOf(0) }
@@ -713,7 +713,16 @@ fun AddExpenseScreen(
                     .height(56.dp)
                     .clip(RoundedCornerShape(50))
                     .background(MaterialTheme.colorScheme.primary)
-                    .clickable(onClick = onAddExpenseClick),
+                    .clickable(enabled = isLoading != true && totalAmount > 0.0) {
+                        val cat = when (ExpenseCategories[selectedCategoryIndex].name.lowercase()) {
+                            "food" -> "food"
+                            "transport" -> "transport"
+                            "stay" -> "stay"
+                            else -> "tickets"
+                        }
+                        val note = ExpenseCategories[selectedCategoryIndex].name + " expense"
+                        onAddExpenseClick(note, totalAmount, cat)
+                    },
                 contentAlignment = Alignment.Center
             ) {
                 Text(
