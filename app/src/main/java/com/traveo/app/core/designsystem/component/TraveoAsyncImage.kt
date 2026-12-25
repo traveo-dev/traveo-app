@@ -28,7 +28,7 @@ fun TraveoAsyncImage(
     modifier: Modifier = Modifier,
     shape: Shape = RectangleShape,
     contentScale: ContentScale = ContentScale.Crop,
-    shimmerTone: ShimmerTone = ShimmerTone.OnLight,
+    shimmerTone: ShimmerTone = ShimmerTone.Subtle,
     @DrawableRes previewDrawableRes: Int? = null
 ) {
     if (imageUrl.isNullOrBlank()) {
