@@ -153,9 +153,7 @@ fun ResortDetailScreen(
     onCallClick: (String) -> Unit = {},
     onBookConfirm: (checkInDate: String, checkOutDate: String, guests: Int) -> Unit = { _, _, _ -> }
 ) {
-    val activeStay = stay ?: PreviewStayDetail
-    val isRefreshing = isLoading == true || (stay == null && isLoading != false)
-
+    val activeStay = stay
     val scrollState = rememberScrollState()
     val density = LocalDensity.current
 
@@ -175,7 +173,8 @@ fun ResortDetailScreen(
     }
 
     val amenityBadges = remember(activeStay) {
-        listOf(
+        if (activeStay == null) emptyList()
+        else listOf(
             IconLabel(R.drawable.ic_star_half, String.format(Locale.US, "%.1f", activeStay.rating)),
             IconLabel(R.drawable.ic_bath, "${activeStay.bathrooms} Bath"),
             IconLabel(R.drawable.ic_bed, "${activeStay.bedrooms} Bedrooms"),
@@ -184,21 +183,14 @@ fun ResortDetailScreen(
     }
 
     val facilities = remember(activeStay) {
-        activeStay.amenities.map { IconLabel(mapAmenityIcon(it.iconName), it.name) }
+        activeStay?.amenities?.map { IconLabel(mapAmenityIcon(it.iconName), it.name) } ?: emptyList()
     }
 
     val galleryUrls = remember(activeStay) {
-        activeStay.galleryUrls.ifEmpty {
+        if (activeStay == null) emptyList()
+        else activeStay.galleryUrls.ifEmpty {
             listOfNotNull(activeStay.imageUrl.takeIf { it.isNotBlank() })
         }
-    }
-
-    val fallbackDrawables = remember {
-        listOf(
-            R.drawable.resort_kayumanis,
-            R.drawable.resort_the_mulia,
-            R.drawable.resort_alila
-        )
     }
 
     TraveoRefreshBox(
@@ -221,7 +213,7 @@ fun ResortDetailScreen(
                         zoomViewerStartIndex = 0
                     }
             ) {
-                if (!showShimmer) {
+                if (!showShimmer && activeStay != null) {
                     TraveoAsyncImage(
                         imageUrl = activeStay.imageUrl,
                         contentDescription = activeStay.name,
@@ -361,7 +353,7 @@ fun ResortDetailScreen(
                             Column(modifier = Modifier.padding(horizontal = 16.dp)) {
                                 SectionHeader(title = "Description", isLoading = showShimmer)
                                 Spacer(modifier = Modifier.height(24.dp))
-                                if (showShimmer) {
+                                if (showShimmer || activeStay == null) {
                                     ShimmerLines(lines = 4)
                                 } else {
                                     ExpandableText(text = activeStay.description)
@@ -390,7 +382,7 @@ fun ResortDetailScreen(
 
                             Spacer(modifier = Modifier.height(16.dp))
 
-                            val displayCount = if (galleryUrls.isNotEmpty()) galleryUrls.size else fallbackDrawables.size
+                            val displayCount = if (showShimmer) 3 else galleryUrls.size
                             LazyRow(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 contentPadding = PaddingValues(horizontal = 16.dp)
@@ -464,14 +456,14 @@ fun ResortDetailScreen(
                         Icon(
                             painter = painterResource(id = R.drawable.ic_heart),
                             contentDescription = "Favorite",
-                            tint = if (activeStay.isFavorite) Color(0xFFFF3E3E) else MaterialTheme.colorScheme.outline,
+                            tint = if (activeStay?.isFavorite == true) Color(0xFFFF3E3E) else MaterialTheme.colorScheme.outline,
                             modifier = Modifier.size(24.dp)
                         )
                     }
                 }
 
                 Text(
-                    text = activeStay.name,
+                    text = activeStay?.name.orEmpty(),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                     textAlign = TextAlign.Center,
@@ -512,7 +504,10 @@ fun ResortDetailScreen(
                             iconRes = R.drawable.ic_phone_call,
                             containerColor = Color.White,
                             contentColor = MaterialTheme.colorScheme.outline,
-                            onClick = { onCallClick(activeStay.phone.ifBlank { "+62361701888" }) },
+                            onClick = {
+                                val phone = activeStay?.phone?.takeIf { it.isNotBlank() }
+                                if (phone != null) onCallClick(phone)
+                            },
                             modifier = Modifier.weight(1f)
                         )
                         ActionButton(
@@ -520,7 +515,7 @@ fun ResortDetailScreen(
                             iconRes = R.drawable.ic_bag_check,
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = Color.White,
-                            onClick = { showBookingSheet = true },
+                            onClick = { if (activeStay != null) showBookingSheet = true },
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -530,11 +525,10 @@ fun ResortDetailScreen(
     }
 
     // See all gallery dialog
-    if (showAllGallery) {
+    if (showAllGallery && activeStay != null) {
         AllGalleryDialog(
             title = activeStay.name,
             galleryUrls = galleryUrls,
-            fallbackDrawables = fallbackDrawables,
             onImageClick = { index -> zoomViewerStartIndex = index },
             onDismiss = { showAllGallery = false }
         )
@@ -542,17 +536,16 @@ fun ResortDetailScreen(
 
     // Full-screen zoomable gallery viewer
     val startIndex = zoomViewerStartIndex
-    if (startIndex != null) {
+    if (startIndex != null && galleryUrls.isNotEmpty()) {
         ZoomableGalleryDialog(
             galleryUrls = galleryUrls,
-            fallbackDrawables = fallbackDrawables,
             initialIndex = startIndex,
             onDismiss = { zoomViewerStartIndex = null }
         )
     }
 
     // Booking bottom sheet
-    if (showBookingSheet) {
+    if (showBookingSheet && activeStay != null) {
         BookingBottomSheet(
             stay = activeStay,
             isBooking = isBooking,
@@ -569,11 +562,10 @@ fun ResortDetailScreen(
 private fun AllGalleryDialog(
     title: String,
     galleryUrls: List<String>,
-    fallbackDrawables: List<Int>,
     onImageClick: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val count = if (galleryUrls.isNotEmpty()) galleryUrls.size else fallbackDrawables.size
+    val count = galleryUrls.size
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -659,11 +651,10 @@ private fun AllGalleryDialog(
 @Composable
 private fun ZoomableGalleryDialog(
     galleryUrls: List<String>,
-    fallbackDrawables: List<Int>,
     initialIndex: Int,
     onDismiss: () -> Unit
 ) {
-    val count = if (galleryUrls.isNotEmpty()) galleryUrls.size else fallbackDrawables.size
+    val count = galleryUrls.size
     val safeInitial = initialIndex.coerceIn(0, (count - 1).coerceAtLeast(0))
     val pagerState = rememberPagerState(initialPage = safeInitial, pageCount = { count })
 

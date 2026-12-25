@@ -171,7 +171,7 @@ fun EventDetailScreen(
                                     Spacer(modifier = Modifier.height(8.dp))
 
                                     Text(
-                                        text = event?.title ?: "Warsaw → Kraków",
+                                        text = event?.title.orEmpty(),
                                         style = MaterialTheme.typography.headlineLarge.copy(
                                             fontSize = 28.sp,
                                             fontWeight = FontWeight.W500
@@ -182,7 +182,7 @@ fun EventDetailScreen(
                                     Spacer(modifier = Modifier.height(8.dp))
 
                                     Text(
-                                        text = event?.subtitle ?: "Sat, 12 September · LO 3823",
+                                        text = event?.subtitle.orEmpty(),
                                         style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
                                         color = Color.White.copy(alpha = 0.7f)
                                     )

@@ -85,7 +85,7 @@ fun CreateTripCitiesScreen(
     onContinueClick: (List<CreateTripDraftDestination>) -> Unit = {}
 ) {
     var searchCity by remember { mutableStateOf("") }
-    val cities = remember { mutableStateListOf(*SelectedCities.toTypedArray()) }
+    val cities = remember { mutableStateListOf<CityStop>() }
     var draggedCityName by remember { mutableStateOf<String?>(null) }
     var dragOffsetY by remember { mutableFloatStateOf(0f) }
     var rowHeightPx by remember { mutableIntStateOf(0) }

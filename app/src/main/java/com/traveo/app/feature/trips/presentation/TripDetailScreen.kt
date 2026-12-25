@@ -116,20 +116,20 @@ fun TripDetailScreen(
     onAddEventClick: () -> Unit = {},
     onEventClick: (TripEventModel?) -> Unit = {}
 ) {
-    val tripTitle = trip?.name ?: "Poland Road Trip"
-    val tripLocation = trip?.primaryLocation?.ifBlank { null } ?: "Kraków, Poland"
-    val tripDateText = if (trip != null) formatHeroDateRange(trip.startDate, trip.endDate) else "12–19 Sep"
-    val cityCount = (trip?.destinations?.size ?: 3).coerceAtLeast(1)
+    val tripTitle = trip?.name.orEmpty()
+    val tripLocation = trip?.primaryLocation.orEmpty()
+    val tripDateText = if (trip != null) formatHeroDateRange(trip.startDate, trip.endDate) else ""
+    val cityCount = trip?.destinations?.size ?: 0
     val citiesText = "$cityCount ${if (cityCount == 1) "city" else "cities"}"
-    val memberCount = (trip?.memberCount ?: 4).coerceAtLeast(1)
-    val primaryCity = trip?.destinations?.firstOrNull()?.city ?: "Kraków"
-    val budgetTotal = trip?.totalBudget?.roundToInt() ?: 2000
+    val memberCount = trip?.memberCount ?: 0
+    val primaryCity = trip?.destinations?.firstOrNull()?.city.orEmpty()
+    val budgetTotal = trip?.totalBudget?.roundToInt() ?: 0
     val dynamicWidgets = remember(primaryCity, budgetTotal) {
         listOf(
-            OverviewWidget(R.drawable.ic_weather, "Weather in $primaryCity", "+21°C · Sunny"),
-            OverviewWidget(R.drawable.ic_wallet, "Budget", "$$budgetTotal total"),
-            OverviewWidget(R.drawable.ic_document, "Documents", "6 tickets & files"),
-            OverviewWidget(R.drawable.ic_checklist, "Packing list", "12 of 18 done")
+            OverviewWidget(R.drawable.ic_weather, if (primaryCity.isNotBlank()) "Weather in $primaryCity" else "Weather", "—"),
+            OverviewWidget(R.drawable.ic_wallet, "Budget", if (budgetTotal > 0) "$$budgetTotal total" else "Not set"),
+            OverviewWidget(R.drawable.ic_document, "Documents", "0 files"),
+            OverviewWidget(R.drawable.ic_checklist, "Packing list", "0 items")
         )
     }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
@@ -321,11 +321,13 @@ fun TripDetailScreen(
                                         val nextEvent = events.firstOrNull {
                                             it.type == "flight" || it.type == "transport"
                                         } ?: events.firstOrNull()
-                                        NextFlightCard(
-                                            event = nextEvent,
-                                            isLoading = refreshing,
-                                            onClick = { onEventClick(nextEvent) }
-                                        )
+                                        if (nextEvent != null) {
+                                            NextFlightCard(
+                                                event = nextEvent,
+                                                isLoading = refreshing,
+                                                onClick = { onEventClick(nextEvent) }
+                                            )
+                                        }
 
                                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                             dynamicWidgets.chunked(2).forEach { rowItems ->
@@ -560,7 +562,7 @@ private fun NextFlightCard(
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = event?.title ?: "Warsaw → Kraków",
+                    text = event?.title.orEmpty(),
                     style = MaterialTheme.typography.bodyLarge,
                     color = Color.White,
                     maxLines = 1,
@@ -572,7 +574,7 @@ private fun NextFlightCard(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = event?.subtitle ?: "Next up · flight LO 3823",
+                    text = event?.subtitle.orEmpty(),
                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
                     color = MaterialTheme.colorScheme.outline,
                     maxLines = 1,

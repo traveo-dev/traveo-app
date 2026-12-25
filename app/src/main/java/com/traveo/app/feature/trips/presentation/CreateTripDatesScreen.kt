@@ -135,7 +135,7 @@ fun CreateTripDatesScreen(
     onBackClick: () -> Unit = {},
     onContinueClick: (name: String, startDate: String, endDate: String) -> Unit = { _, _, _ -> }
 ) {
-    var tripName by remember { mutableStateOf("Poland Road Trip") }
+    var tripName by remember { mutableStateOf("") }
     var displayYear by remember { mutableIntStateOf(2026) }
     var displayMonth by remember { mutableIntStateOf(Calendar.SEPTEMBER) }
     var rangeStart by remember { mutableStateOf<CalendarDay?>(CalendarDay(2026, Calendar.SEPTEMBER, 12, true)) }

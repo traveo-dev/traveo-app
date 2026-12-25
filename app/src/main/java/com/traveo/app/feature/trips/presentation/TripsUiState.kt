@@ -16,9 +16,9 @@ data class TripsUiState(
     val errorMessage: String? = null,
 
     // Create trip wizard draft
-    val draftName: String = "Poland Road Trip",
-    val draftStartDate: String = "2026-09-12",
-    val draftEndDate: String = "2026-09-19",
+    val draftName: String = "",
+    val draftStartDate: String = "",
+    val draftEndDate: String = "",
     val draftDestinations: List<CreateTripDraftDestination> = emptyList(),
     val draftInvites: List<String> = emptyList(),
     val isCreatingTrip: Boolean = false,

@@ -116,7 +116,7 @@ fun InviteFriendsScreen(
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
-    val invitedEmails = remember { mutableStateListOf("kate.m@gmail.com", "denys.k@gmail.com") }
+    val invitedEmails = remember { mutableStateListOf<String>() }
     var isCopied by remember { mutableStateOf(false) }
     var showQrSheet by remember { mutableStateOf(false) }
     var showContactsSheet by remember { mutableStateOf(false) }

@@ -73,7 +73,7 @@ fun AddTransportScreen(
     onAddClick: (type: String, title: String, subtitle: String) -> Unit = { _, _, _ -> }
 ) {
     var selectedModeIndex by remember { mutableIntStateOf(0) }
-    var flightNumber by remember { mutableStateOf("LO 3823") }
+    var flightNumber by remember { mutableStateOf("") }
 
     val primary = MaterialTheme.colorScheme.primary
 

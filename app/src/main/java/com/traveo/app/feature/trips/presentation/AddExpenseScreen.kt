@@ -161,13 +161,13 @@ fun AddExpenseScreen(
     onBackClick: () -> Unit = {},
     onAddExpenseClick: (title: String, amount: Double, category: String) -> Unit = { _, _, _ -> }
 ) {
-    var amountText by remember { mutableStateOf("128.00") }
+    var amountText by remember { mutableStateOf("") }
     var selectedCategoryIndex by remember { mutableIntStateOf(0) }
     var selectedSplitIndex by remember { mutableIntStateOf(0) }
     var selectedCurrency by remember { mutableStateOf(ExpenseCurrencies.first()) }
     var showCurrencyMenu by remember { mutableStateOf(false) }
 
-    var whatFor by remember { mutableStateOf("Dinner at Szara Gęś") }
+    var whatFor by remember { mutableStateOf("") }
     var whoPaid by remember { mutableStateOf("Andrii (you)") }
     var expenseDate by remember { mutableStateOf("12 Sep · Day 1") }
     var activeDetailSheet by remember { mutableStateOf<ActiveDetailSheet?>(null) }
