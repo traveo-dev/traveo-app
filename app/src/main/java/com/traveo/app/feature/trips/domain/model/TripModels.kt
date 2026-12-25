@@ -61,3 +61,16 @@ data class TripMembersData(
     val members: List<TripMemberModel>,
     val pendingInvites: List<TripPendingInviteModel>
 )
+
+data class TripEventModel(
+    val id: String,
+    val tripId: String,
+    val type: String,
+    val title: String,
+    val subtitle: String,
+    val duration: String,
+    val startTime: String,
+    val endTime: String?,
+    val cost: Double?,
+    val tags: List<String>
+)

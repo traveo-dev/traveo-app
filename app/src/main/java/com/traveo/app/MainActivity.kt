@@ -287,6 +287,10 @@ fun TraveoAppNavigation(
                     Toast.makeText(context, "Invites sent!", Toast.LENGTH_SHORT).show()
                     popBack()
                 }
+                TripsUiEvent.EventAdded -> {
+                    Toast.makeText(context, "Added to trip!", Toast.LENGTH_SHORT).show()
+                    popBack()
+                }
             }
         }
     }
@@ -761,13 +765,31 @@ fun TraveoAppNavigation(
                 )
             }
             Screen.TRIP_DETAIL -> {
+                val activeTrip = tripsUiState.selectedTrip
+                LaunchedEffect(activeTrip?.id) {
+                    if (activeTrip != null) {
+                        tripsViewModel.loadTripEvents(activeTrip.id)
+                    }
+                }
                 TripDetailScreen(
-                    trip = tripsUiState.selectedTrip,
+                    trip = activeTrip,
+                    events = tripsUiState.tripEvents,
+                    isLoading = tripsUiState.isEventsLoading,
+                    onRefresh = {
+                        if (activeTrip != null) {
+                            tripsViewModel.loadTripEvents(activeTrip.id, forceRefresh = true)
+                        }
+                    },
                     onBackClick = { popBack() },
                     onMembersClick = { navigateTo(Screen.TRIP_MEMBERS) },
                     onAddExpenseClick = { navigateTo(Screen.ADD_EXPENSE) },
                     onAddEventClick = { navigateTo(Screen.ADD_TRANSPORT) },
-                    onEventClick = { navigateTo(Screen.EVENT_DETAIL) }
+                    onEventClick = { event ->
+                        if (event != null) {
+                            tripsViewModel.selectEvent(event)
+                        }
+                        navigateTo(Screen.EVENT_DETAIL)
+                    }
                 )
             }
             Screen.TRIP_MEMBERS -> {
@@ -825,22 +847,51 @@ fun TraveoAppNavigation(
                 )
             }
             Screen.ADD_TRANSPORT -> {
+                val activeTrip = tripsUiState.selectedTrip
                 AddTransportScreen(
+                    isLoading = tripsUiState.isSavingEvent,
                     onBackClick = { popBack() },
-                    onAddClick = { popBack() }
+                    onAddClick = { type, title, subtitle ->
+                        if (activeTrip != null) {
+                            tripsViewModel.addTripEvent(
+                                tripId = activeTrip.id,
+                                type = type,
+                                title = title,
+                                subtitle = subtitle,
+                                startTime = "${activeTrip.startDate}T09:15:00Z"
+                            )
+                        } else {
+                            popBack()
+                        }
+                    }
                 )
             }
             Screen.EVENT_DETAIL -> {
                 EventDetailScreen(
+                    event = tripsUiState.selectedEvent,
                     onBackClick = { popBack() },
                     onHowToGetThereClick = { navigateTo(Screen.DIRECTIONS) },
                     onEditEventClick = { navigateTo(Screen.ADD_TRANSPORT) }
                 )
             }
             Screen.DIRECTIONS -> {
+                val activeTrip = tripsUiState.selectedTrip
                 DirectionsScreen(
+                    isLoading = tripsUiState.isSavingEvent,
                     onBackClick = { popBack() },
-                    onSaveToTripClick = { popBack() }
+                    onSaveToTripClick = { modeName ->
+                        if (activeTrip != null) {
+                            tripsViewModel.addTripEvent(
+                                tripId = activeTrip.id,
+                                type = "transport",
+                                title = "$modeName transfer",
+                                subtitle = "Saved from Directions",
+                                startTime = "${activeTrip.startDate}T08:30:00Z"
+                            )
+                        } else {
+                            popBack()
+                        }
+                    }
                 )
             }
         }

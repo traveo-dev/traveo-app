@@ -47,6 +47,9 @@ import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
 import com.traveo.app.core.designsystem.shimmer.shimmer
 import com.traveo.app.core.designsystem.theme.SuccessGreen
 import com.traveo.app.core.designsystem.theme.TraveoTheme
+import com.traveo.app.feature.trips.domain.model.TripEventModel
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 // Accent colors for the taxi / dinner events. The theme has no token for these yet.
 private val TaxiPurple = Color(0xFF8B5CF6)
@@ -237,57 +240,45 @@ fun TripTimelineScreen(
     }
 }
 
+private fun formatEventTime(isoString: String): String {
+    val iso = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US)
+    val out = SimpleDateFormat("HH:mm", Locale.US)
+    return runCatching {
+        val cleaned = isoString.substringBefore(".").substringBefore("Z")
+        val d = iso.parse(cleaned) ?: return "09:00"
+        out.format(d)
+    }.getOrDefault("09:00")
+}
+
 @Composable
 internal fun TripTimelineTabContent(
     isLoading: Boolean,
     selectedDayIndex: Int,
     onDaySelected: (Int) -> Unit,
-    onEventClick: () -> Unit,
+    tripEvents: List<TripEventModel> = emptyList(),
+    onEventClick: (TripEventModel?) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val primary = MaterialTheme.colorScheme.primary
-    val events = remember(primary) {
-        listOf(
-            TimelineEvent(
-                time = "07:30",
-                duration = "30 min",
-                iconRes = R.drawable.ic_car,
-                accent = TaxiPurple,
-                title = "Taxi to Chopin Airport",
-                subtitle = "Uber Comfort · booked",
-                tags = listOf("$18", "Paid by Kate"),
-                buffer = BufferNote(R.drawable.ic_clock, "45 min buffer before check-in")
-            ),
-            TimelineEvent(
-                time = "09:15",
-                duration = "1h 05m",
-                iconRes = R.drawable.ic_plane,
-                accent = primary,
-                title = "Warsaw → Kraków",
-                subtitle = "LO 3823 · Gate A12 · Seat 14C",
-                tags = listOf("Boarding pass", "$96"),
-                buffer = BufferNote(R.drawable.ic_train, "25 min by train to the centre")
-            ),
-            TimelineEvent(
-                time = "11:45",
-                duration = "2 nights",
-                iconRes = R.drawable.ic_bed,
-                accent = SuccessGreen,
-                title = "Hotel Stary",
-                subtitle = "Check-in from 14:00 · Szczepańska 5",
-                tags = listOf("Confirmed", "$198"),
-                buffer = BufferNote(R.drawable.ic_clock, "Free afternoon")
-            ),
-            TimelineEvent(
-                time = "19:00",
-                duration = "2h",
-                iconRes = R.drawable.ic_food,
-                accent = DinnerOrange,
-                title = "Dinner at Szara Gęś",
-                subtitle = "Rynek Główny 17 · table for 4",
-                tags = listOf("Reserved")
+    val mappedEvents = remember(tripEvents, primary) {
+        tripEvents.map { ev ->
+            val (iconRes, accent) = when (ev.type.lowercase()) {
+                "flight" -> R.drawable.ic_plane to primary
+                "transport", "train", "bus", "taxi", "ferry" -> R.drawable.ic_train to TaxiPurple
+                "stay" -> R.drawable.ic_bed to SuccessGreen
+                "dining", "food" -> R.drawable.ic_food to DinnerOrange
+                else -> R.drawable.ic_star_round to primary
+            }
+            ev to TimelineEvent(
+                time = formatEventTime(ev.startTime),
+                duration = ev.duration,
+                iconRes = iconRes,
+                accent = accent,
+                title = ev.title,
+                subtitle = ev.subtitle,
+                tags = ev.tags
             )
-        )
+        }
     }
 
     Column(
@@ -340,7 +331,7 @@ internal fun TripTimelineTabContent(
                 modifier = Modifier.shimmer(visible = isLoading, shape = ShimmerDefaults.TextShape)
             )
             Text(
-                text = "4 events · $312",
+                text = "${mappedEvents.size} event${if (mappedEvents.size == 1) "" else "s"}",
                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
                 color = MaterialTheme.colorScheme.outline,
                 modifier = Modifier.shimmer(visible = isLoading, shape = ShimmerDefaults.TextShape)
@@ -348,13 +339,30 @@ internal fun TripTimelineTabContent(
         }
 
         // Events
-        Column {
-            events.forEach { event ->
-                TimelineEventItem(
-                    event = event,
-                    isLoading = isLoading,
-                    onClick = onEventClick
+        if (mappedEvents.isEmpty() && !isLoading) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "No events yet — tap + to add one",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.outline
                 )
+            }
+        } else {
+            Column {
+                mappedEvents.forEach { (model, event) ->
+                    TimelineEventItem(
+                        event = event,
+                        isLoading = isLoading,
+                        onClick = { onEventClick(model) }
+                    )
+                }
             }
         }
     }

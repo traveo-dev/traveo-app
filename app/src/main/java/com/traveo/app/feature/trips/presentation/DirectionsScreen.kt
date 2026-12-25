@@ -88,7 +88,7 @@ fun DirectionsScreen(
     isLoading: Boolean? = null,
     onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
-    onSaveToTripClick: () -> Unit = {}
+    onSaveToTripClick: (modeName: String) -> Unit = {}
 ) {
     var selectedModeIndex by remember { mutableIntStateOf(0) }
     var selectedRouteIndex by remember { mutableIntStateOf(0) }
@@ -354,7 +354,9 @@ fun DirectionsScreen(
                         .height(56.dp)
                         .clip(RoundedCornerShape(50))
                         .background(primary)
-                        .clickable(onClick = onSaveToTripClick),
+                        .clickable(enabled = isLoading != true) {
+                            onSaveToTripClick(TravelModes[selectedModeIndex].name)
+                        },
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {

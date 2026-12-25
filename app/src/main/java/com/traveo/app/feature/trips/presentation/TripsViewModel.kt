@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.traveo.app.core.common.result.AppResult
 import com.traveo.app.feature.trips.domain.model.CreateTripDraftDestination
+import com.traveo.app.feature.trips.domain.model.TripEventModel
 import com.traveo.app.feature.trips.domain.repository.TripsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
@@ -208,6 +209,61 @@ class TripsViewModel @Inject constructor(
                 }
                 is AppResult.Error -> {
                     _uiState.update { it.copy(tripMembers = previous) }
+                    _events.send(TripsUiEvent.ShowMessage(result.message))
+                }
+            }
+        }
+    }
+
+    fun loadTripEvents(tripId: String, forceRefresh: Boolean = false) {
+        val current = _uiState.value
+        if (current.isEventsLoading) return
+        if (!forceRefresh && current.tripEvents.isNotEmpty() && current.selectedTrip?.id == tripId) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isEventsLoading = true) }
+            when (val result = tripsRepository.getTripEvents(tripId)) {
+                is AppResult.Success -> {
+                    _uiState.update {
+                        it.copy(tripEvents = result.data, isEventsLoading = false)
+                    }
+                }
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(isEventsLoading = false) }
+                    _events.send(TripsUiEvent.ShowMessage(result.message))
+                }
+            }
+        }
+    }
+
+    fun selectEvent(event: TripEventModel) {
+        _uiState.update { it.copy(selectedEvent = event) }
+    }
+
+    fun addTripEvent(
+        tripId: String,
+        type: String,
+        title: String,
+        subtitle: String,
+        startTime: String,
+        cost: Double? = null
+    ) {
+        if (_uiState.value.isSavingEvent) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSavingEvent = true) }
+            when (val result = tripsRepository.createTripEvent(tripId, type, title, subtitle, startTime, cost)) {
+                is AppResult.Success -> {
+                    _uiState.update { state ->
+                        state.copy(
+                            isSavingEvent = false,
+                            tripEvents = state.tripEvents + result.data,
+                            selectedEvent = result.data
+                        )
+                    }
+                    _events.send(TripsUiEvent.EventAdded)
+                }
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(isSavingEvent = false) }
                     _events.send(TripsUiEvent.ShowMessage(result.message))
                 }
             }

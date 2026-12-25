@@ -63,6 +63,7 @@ import com.traveo.app.core.designsystem.shimmer.ShimmerTone
 import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
 import com.traveo.app.core.designsystem.shimmer.shimmer
 import com.traveo.app.core.designsystem.theme.TraveoTheme
+import com.traveo.app.feature.trips.domain.model.TripEventModel
 import com.traveo.app.feature.trips.domain.model.TripSummary
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -104,13 +105,14 @@ private fun formatHeroDateRange(startIso: String, endIso: String): String {
 @Composable
 fun TripDetailScreen(
     trip: TripSummary? = null,
+    events: List<TripEventModel> = emptyList(),
     isLoading: Boolean? = null,
     onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
     onMembersClick: () -> Unit = {},
     onAddExpenseClick: () -> Unit = {},
     onAddEventClick: () -> Unit = {},
-    onEventClick: () -> Unit = {}
+    onEventClick: (TripEventModel?) -> Unit = {}
 ) {
     val tripTitle = trip?.name ?: "Poland Road Trip"
     val tripLocation = trip?.primaryLocation?.ifBlank { null } ?: "Kraków, Poland"
@@ -327,7 +329,14 @@ fun TripDetailScreen(
                             ) { tab ->
                                 when (tab) {
                                     0 -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                                        NextFlightCard(isLoading = refreshing, onClick = onEventClick)
+                                        val nextEvent = events.firstOrNull {
+                                            it.type == "flight" || it.type == "transport"
+                                        } ?: events.firstOrNull()
+                                        NextFlightCard(
+                                            event = nextEvent,
+                                            isLoading = refreshing,
+                                            onClick = { onEventClick(nextEvent) }
+                                        )
 
                                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                             dynamicWidgets.chunked(2).forEach { rowItems ->
@@ -350,11 +359,12 @@ fun TripDetailScreen(
                                         isLoading = refreshing,
                                         selectedDayIndex = selectedDayIndex,
                                         onDaySelected = { selectedDayIndex = it },
+                                        tripEvents = events,
                                         onEventClick = onEventClick
                                     )
                                     2 -> TripMapTabContent(
                                         isLoading = refreshing,
-                                        onBuildRouteClick = onEventClick
+                                        onBuildRouteClick = { onEventClick(events.firstOrNull()) }
                                     )
                                     3 -> TripBudgetTabContent(
                                         isLoading = refreshing,
@@ -523,6 +533,7 @@ fun TripDetailScreen(
 
 @Composable
 private fun NextFlightCard(
+    event: TripEventModel? = null,
     onClick: () -> Unit,
     isLoading: Boolean = false
 ) {
@@ -559,7 +570,7 @@ private fun NextFlightCard(
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Warsaw → Kraków",
+                    text = event?.title ?: "Warsaw → Kraków",
                     style = MaterialTheme.typography.bodyLarge,
                     color = Color.White,
                     maxLines = 1,
@@ -571,7 +582,7 @@ private fun NextFlightCard(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Next up · flight LO 3823",
+                    text = event?.subtitle ?: "Next up · flight LO 3823",
                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
                     color = MaterialTheme.colorScheme.outline,
                     maxLines = 1,

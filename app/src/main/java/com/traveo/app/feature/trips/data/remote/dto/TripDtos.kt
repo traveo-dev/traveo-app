@@ -2,6 +2,7 @@ package com.traveo.app.feature.trips.data.remote.dto
 
 import com.traveo.app.feature.trips.domain.model.LiveTransit
 import com.traveo.app.feature.trips.domain.model.TripDestination
+import com.traveo.app.feature.trips.domain.model.TripEventModel
 import com.traveo.app.feature.trips.domain.model.TripMemberModel
 import com.traveo.app.feature.trips.domain.model.TripMembersData
 import com.traveo.app.feature.trips.domain.model.TripPendingInviteModel
@@ -108,6 +109,41 @@ data class UpdateMemberRoleRequestDto(
     val role: String
 )
 
+@Serializable
+data class TripEventDto(
+    val id: String,
+    val tripId: String,
+    val type: String,
+    val title: String,
+    val subtitle: String = "",
+    val duration: String = "1h",
+    val startTime: String,
+    val endTime: String? = null,
+    val cost: Double? = null,
+    val tags: List<String> = emptyList()
+)
+
+@Serializable
+data class TripEventsResponseDto(
+    val events: List<TripEventDto>
+)
+
+@Serializable
+data class CreateTripEventRequestDto(
+    val type: String,
+    val title: String,
+    val subtitle: String? = null,
+    val duration: String? = null,
+    val startTime: String,
+    val cost: Double? = null
+)
+
+@Serializable
+data class CreateTripEventResponseDto(
+    val event: TripEventDto,
+    val message: String = "Event added!"
+)
+
 fun TripDestinationDto.toDomain() = TripDestination(
     id = id,
     city = city,
@@ -162,4 +198,17 @@ fun TripInviteDto.toDomain() = TripPendingInviteModel(
 fun TripMembersResponseDto.toDomain() = TripMembersData(
     members = members.map { it.toDomain() },
     pendingInvites = pendingInvites.map { it.toDomain() }
+)
+
+fun TripEventDto.toDomain() = TripEventModel(
+    id = id,
+    tripId = tripId,
+    type = type,
+    title = title,
+    subtitle = subtitle,
+    duration = duration,
+    startTime = startTime,
+    endTime = endTime,
+    cost = cost,
+    tags = tags
 )

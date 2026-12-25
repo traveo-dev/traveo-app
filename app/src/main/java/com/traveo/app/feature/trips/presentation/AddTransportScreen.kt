@@ -70,7 +70,7 @@ fun AddTransportScreen(
     isLoading: Boolean? = null,
     onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
-    onAddClick: () -> Unit = {}
+    onAddClick: (type: String, title: String, subtitle: String) -> Unit = { _, _, _ -> }
 ) {
     var selectedModeIndex by remember { mutableIntStateOf(0) }
     var flightNumber by remember { mutableStateOf("LO 3823") }
@@ -426,7 +426,12 @@ fun AddTransportScreen(
                     .height(56.dp)
                     .clip(RoundedCornerShape(32.dp))
                     .background(primary)
-                    .clickable(onClick = onAddClick),
+                    .clickable(enabled = isLoading != true) {
+                        val mode = TransportModes[selectedModeIndex].name
+                        val type = if (mode.equals("Flight", ignoreCase = true)) "flight" else "transport"
+                        val code = flightNumber.trim().ifBlank { mode }
+                        onAddClick(type, "$mode · $code", "Scheduled $mode")
+                    },
                 contentAlignment = Alignment.Center
             ) {
                 Text(

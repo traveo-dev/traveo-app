@@ -2,6 +2,7 @@ package com.traveo.app.feature.trips.domain.repository
 
 import com.traveo.app.core.common.result.AppResult
 import com.traveo.app.feature.trips.domain.model.CreateTripDraftDestination
+import com.traveo.app.feature.trips.domain.model.TripEventModel
 import com.traveo.app.feature.trips.domain.model.TripMembersData
 import com.traveo.app.feature.trips.domain.model.TripSummary
 
@@ -18,4 +19,14 @@ interface TripsRepository {
     suspend fun getTripMembers(tripId: String): AppResult<TripMembersData>
     suspend fun inviteToTrip(tripId: String, invites: List<String>): AppResult<TripMembersData>
     suspend fun updateMemberRole(tripId: String, userId: String, role: String): AppResult<TripMembersData>
+    suspend fun getTripEvents(tripId: String): AppResult<List<TripEventModel>>
+    suspend fun createTripEvent(
+        tripId: String,
+        type: String,
+        title: String,
+        subtitle: String,
+        startTime: String,
+        cost: Double? = null
+    ): AppResult<TripEventModel>
+    suspend fun deleteTripEvent(tripId: String, eventId: String): AppResult<Unit>
 }

@@ -54,12 +54,14 @@ import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
 import com.traveo.app.core.designsystem.shimmer.shimmerPlaceholder
 import com.traveo.app.core.designsystem.theme.SuccessGreen
 import com.traveo.app.core.designsystem.theme.TraveoTheme
+import com.traveo.app.feature.trips.domain.model.TripEventModel
 
 private val HeroHeight = 300.dp
 private val SheetOverlap = 40.dp
 
 @Composable
 fun EventDetailScreen(
+    event: TripEventModel? = null,
     isLoading: Boolean? = null,
     onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
@@ -169,7 +171,7 @@ fun EventDetailScreen(
                                     Spacer(modifier = Modifier.height(8.dp))
 
                                     Text(
-                                        text = "Warsaw → Kraków",
+                                        text = event?.title ?: "Warsaw → Kraków",
                                         style = MaterialTheme.typography.headlineLarge.copy(
                                             fontSize = 28.sp,
                                             fontWeight = FontWeight.W500
@@ -180,7 +182,7 @@ fun EventDetailScreen(
                                     Spacer(modifier = Modifier.height(8.dp))
 
                                     Text(
-                                        text = "Sat, 12 September · LO 3823",
+                                        text = event?.subtitle ?: "Sat, 12 September · LO 3823",
                                         style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
                                         color = Color.White.copy(alpha = 0.7f)
                                     )
