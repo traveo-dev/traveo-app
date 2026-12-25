@@ -208,10 +208,10 @@ internal fun TripBudgetTabContent(
                 }
                 BudgetCategory(
                     iconRes = iconRes,
-                    name = title,
+                    title = title,
                     subtitle = "${cat.count} expense${if (cat.count == 1) "" else "s"}",
                     amount = cat.totalAmount.roundToInt(),
-                    accent = color
+                    color = color
                 )
             }
         }

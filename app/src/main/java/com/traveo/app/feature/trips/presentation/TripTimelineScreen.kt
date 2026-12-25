@@ -185,7 +185,7 @@ fun TripTimelineScreen(
                         isLoading = refreshing,
                         selectedDayIndex = selectedDayIndex,
                         onDaySelected = { selectedDayIndex = it },
-                        onEventClick = onEventClick
+                        onEventClick = { onEventClick() }
                     )
                 }
             }
