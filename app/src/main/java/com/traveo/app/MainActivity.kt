@@ -94,6 +94,8 @@ import com.traveo.app.feature.trips.presentation.TripDetailScreen
 import com.traveo.app.feature.trips.presentation.TripMapScreen
 import com.traveo.app.feature.trips.presentation.TripMembersScreen
 import com.traveo.app.feature.trips.presentation.TripTimelineScreen
+import com.traveo.app.feature.trips.presentation.TripsUiEvent
+import com.traveo.app.feature.trips.presentation.TripsViewModel
 
 private enum class Screen {
     WELCOME,
@@ -150,10 +152,12 @@ fun TraveoAppNavigation(
     authViewModel: AuthViewModel = hiltViewModel(),
     profileViewModel: ProfileViewModel = hiltViewModel(),
     notificationsViewModel: NotificationsViewModel = hiltViewModel(),
-    homeViewModel: HomeViewModel = hiltViewModel()
+    homeViewModel: HomeViewModel = hiltViewModel(),
+    tripsViewModel: TripsViewModel = hiltViewModel()
 ) {
     var mainSelectedTab by rememberSaveable { mutableIntStateOf(0) }
     var selectedStayId by rememberSaveable { mutableStateOf("prop_kayumanis") }
+    var isInvitingForExistingTrip by rememberSaveable { mutableStateOf(false) }
     var hasResolvedInitialSession by rememberSaveable { mutableStateOf(false) }
     val screenStack = remember { mutableStateListOf(Screen.WELCOME) }
     val currentScreen = screenStack.last()
@@ -163,6 +167,7 @@ fun TraveoAppNavigation(
     val profileUiState by profileViewModel.uiState.collectAsStateWithLifecycle()
     val notificationsUiState by notificationsViewModel.uiState.collectAsStateWithLifecycle()
     val homeUiState by homeViewModel.uiState.collectAsStateWithLifecycle()
+    val tripsUiState by tripsViewModel.uiState.collectAsStateWithLifecycle()
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -172,6 +177,7 @@ fun TraveoAppNavigation(
         notificationsViewModel.syncFcmToken()
         notificationsViewModel.loadNotifications()
         homeViewModel.loadHome()
+        tripsViewModel.loadTrips()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val granted = ContextCompat.checkSelfPermission(
                 context,
@@ -229,6 +235,7 @@ fun TraveoAppNavigation(
                     profileViewModel.clearSessionState()
                     notificationsViewModel.clearSessionState()
                     homeViewModel.clearSessionState()
+                    tripsViewModel.clearSessionState()
                     screenStack.clear()
                     screenStack.add(Screen.WELCOME)
                 }
@@ -261,6 +268,20 @@ fun TraveoAppNavigation(
             when (event) {
                 is NotificationsUiEvent.ShowMessage -> {
                     Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(tripsViewModel) {
+        tripsViewModel.events.collect { event ->
+            when (event) {
+                is TripsUiEvent.ShowMessage -> {
+                    Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                }
+                is TripsUiEvent.TripCreated -> {
+                    Toast.makeText(context, "Trip created!", Toast.LENGTH_SHORT).show()
+                    navigateTo(Screen.TRIP_DETAIL)
                 }
             }
         }
@@ -421,8 +442,14 @@ fun TraveoAppNavigation(
                         selectedStayId = stayId
                         navigateTo(Screen.RESORT_DETAIL)
                     },
-                    onAddTripClick = { navigateTo(Screen.CREATE_TRIP_DATES) },
-                    onTripDetailClick = { navigateTo(Screen.TRIP_DETAIL) },
+                    onAddTripClick = {
+                        isInvitingForExistingTrip = false
+                        navigateTo(Screen.CREATE_TRIP_DATES)
+                    },
+                    onTripDetailClick = { tripId ->
+                        tripsViewModel.selectTrip(tripId)
+                        navigateTo(Screen.TRIP_DETAIL)
+                    },
                     onProfileSearchClick = { navigateTo(Screen.SEARCH_PROFILE) },
                     onProfileUpgradeClick = { navigateTo(Screen.UPGRADE_PRO) },
                     homeUiState = homeUiState,
@@ -430,6 +457,9 @@ fun TraveoAppNavigation(
                     onHomeCategorySelected = { index -> homeViewModel.selectCategory(index) },
                     onHomeLocationSelected = { location -> homeViewModel.selectLocation(location) },
                     onHomeFavoriteClick = { stayId -> homeViewModel.toggleFavorite(stayId) },
+                    tripsUiState = tripsUiState,
+                    onTripsRefresh = { tripsViewModel.loadTrips(forceRefresh = true) },
+                    onTripFilterSelected = { index -> tripsViewModel.selectFilter(index) },
                     userProfile = profileUiState.profile,
                     isProfileLoading = profileUiState.isLoading,
                     profileErrorMessage = profileUiState.errorMessage,
@@ -696,19 +726,33 @@ fun TraveoAppNavigation(
             Screen.CREATE_TRIP_DATES -> {
                 CreateTripDatesScreen(
                     onBackClick = { popBack() },
-                    onContinueClick = { navigateTo(Screen.CREATE_TRIP_CITIES) }
+                    onContinueClick = { name, startDate, endDate ->
+                        tripsViewModel.setDraftDates(name, startDate, endDate)
+                        navigateTo(Screen.CREATE_TRIP_CITIES)
+                    }
                 )
             }
             Screen.CREATE_TRIP_CITIES -> {
                 CreateTripCitiesScreen(
                     onBackClick = { popBack() },
-                    onContinueClick = { navigateTo(Screen.INVITE_FRIENDS) }
+                    onContinueClick = { destinations ->
+                        tripsViewModel.setDraftDestinations(destinations)
+                        isInvitingForExistingTrip = false
+                        navigateTo(Screen.INVITE_FRIENDS)
+                    }
                 )
             }
             Screen.INVITE_FRIENDS -> {
                 InviteFriendsScreen(
+                    isLoading = tripsUiState.isCreatingTrip,
                     onBackClick = { popBack() },
-                    onDoneClick = { navigateTo(Screen.TRIP_DETAIL) }
+                    onDoneClick = { invites ->
+                        if (isInvitingForExistingTrip) {
+                            popBack()
+                        } else {
+                            tripsViewModel.createTripFromWizard(invites)
+                        }
+                    }
                 )
             }
             Screen.TRIP_DETAIL -> {
@@ -723,7 +767,10 @@ fun TraveoAppNavigation(
             Screen.TRIP_MEMBERS -> {
                 TripMembersScreen(
                     onBackClick = { popBack() },
-                    onInviteMoreClick = { navigateTo(Screen.INVITE_FRIENDS) }
+                    onInviteMoreClick = {
+                        isInvitingForExistingTrip = true
+                        navigateTo(Screen.INVITE_FRIENDS)
+                    }
                 )
             }
             Screen.TRIP_BUDGET -> {

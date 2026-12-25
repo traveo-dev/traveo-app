@@ -1,0 +1,41 @@
+package com.traveo.app.feature.trips.domain.model
+
+data class TripDestination(
+    val id: String = "",
+    val city: String,
+    val country: String,
+    val order: Int = 1,
+    val nights: Int = 2
+)
+
+data class LiveTransit(
+    val mode: String,
+    val route: String,
+    val subtitle: String,
+    val arrivalTime: String,
+    val progress: Float,
+    val leftLabel: String,
+    val leftValue: String,
+    val rightLabel: String,
+    val rightValue: String
+)
+
+data class TripSummary(
+    val id: String,
+    val name: String,
+    val startDate: String,
+    val endDate: String,
+    val coverImageUrl: String,
+    val status: String,
+    val primaryLocation: String,
+    val memberCount: Int,
+    val totalBudget: Double?,
+    val destinations: List<TripDestination>,
+    val liveTransit: LiveTransit?
+)
+
+data class CreateTripDraftDestination(
+    val city: String,
+    val country: String,
+    val nights: Int
+)

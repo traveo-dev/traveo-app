@@ -61,6 +61,7 @@ import androidx.compose.ui.zIndex
 import com.traveo.app.R
 import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
 import com.traveo.app.core.designsystem.theme.TraveoTheme
+import com.traveo.app.feature.trips.domain.model.CreateTripDraftDestination
 
 private data class CityStop(
     val name: String,
@@ -81,7 +82,7 @@ fun CreateTripCitiesScreen(
     isLoading: Boolean? = null,
     onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
-    onContinueClick: () -> Unit = {}
+    onContinueClick: (List<CreateTripDraftDestination>) -> Unit = {}
 ) {
     var searchCity by remember { mutableStateOf("") }
     val cities = remember { mutableStateListOf(*SelectedCities.toTypedArray()) }
@@ -341,7 +342,20 @@ fun CreateTripCitiesScreen(
             }
             }
 
-            TripStepFooter(activeIndex = 1, onContinueClick = onContinueClick)
+            TripStepFooter(
+                activeIndex = 1,
+                onContinueClick = {
+                    val destinations = cities.map { stop ->
+                        val parsedNights = stop.nights.filter { it.isDigit() }.toIntOrNull() ?: 2
+                        CreateTripDraftDestination(
+                            city = stop.name,
+                            country = stop.country,
+                            nights = parsedNights.coerceAtLeast(1)
+                        )
+                    }
+                    onContinueClick(destinations)
+                }
+            )
         }
     }
 }

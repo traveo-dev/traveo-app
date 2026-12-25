@@ -1,0 +1,63 @@
+package com.traveo.app.feature.trips.data.repository
+
+import com.traveo.app.core.common.di.IoDispatcher
+import com.traveo.app.core.common.result.AppResult
+import com.traveo.app.core.network.safeApiCall
+import com.traveo.app.feature.trips.data.remote.TripsApi
+import com.traveo.app.feature.trips.data.remote.dto.CreateTripDestinationRequestDto
+import com.traveo.app.feature.trips.data.remote.dto.CreateTripRequestDto
+import com.traveo.app.feature.trips.data.remote.dto.toDomain
+import com.traveo.app.feature.trips.domain.model.CreateTripDraftDestination
+import com.traveo.app.feature.trips.domain.model.TripSummary
+import com.traveo.app.feature.trips.domain.repository.TripsRepository
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import javax.inject.Inject
+
+class TripsRepositoryImpl @Inject constructor(
+    private val tripsApi: TripsApi,
+    private val json: Json,
+    @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher
+) : TripsRepository {
+
+    override suspend fun getTrips(status: String?): AppResult<List<TripSummary>> =
+        withContext(ioDispatcher) {
+            safeApiCall(json) {
+                tripsApi.getTrips(status = status).trips.map { it.toDomain() }
+            }
+        }
+
+    override suspend fun getTripById(id: String): AppResult<TripSummary> =
+        withContext(ioDispatcher) {
+            safeApiCall(json) {
+                tripsApi.getTripById(id).toDomain()
+            }
+        }
+
+    override suspend fun createTrip(
+        name: String,
+        startDate: String,
+        endDate: String,
+        destinations: List<CreateTripDraftDestination>,
+        invites: List<String>
+    ): AppResult<TripSummary> = withContext(ioDispatcher) {
+        safeApiCall(json) {
+            tripsApi.createTrip(
+                CreateTripRequestDto(
+                    name = name,
+                    startDate = startDate,
+                    endDate = endDate,
+                    destinations = destinations.map {
+                        CreateTripDestinationRequestDto(
+                            city = it.city,
+                            country = it.country,
+                            nights = it.nights
+                        )
+                    },
+                    invites = invites
+                )
+            ).trip.toDomain()
+        }
+    }
+}

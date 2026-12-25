@@ -112,7 +112,7 @@ fun InviteFriendsScreen(
     isLoading: Boolean? = null,
     onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
-    onDoneClick: () -> Unit = {}
+    onDoneClick: (List<String>) -> Unit = {}
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -188,7 +188,7 @@ fun InviteFriendsScreen(
                     CircleIconButton(
                         iconRes = R.drawable.ic_close,
                         contentDescription = "Close",
-                        onClick = onDoneClick,
+                        onClick = { onDoneClick(invitedEmails.toList()) },
                         modifier = Modifier.align(Alignment.CenterEnd)
                     )
                 }
@@ -405,7 +405,7 @@ fun InviteFriendsScreen(
                     .height(56.dp)
                     .clip(RoundedCornerShape(50))
                     .background(MaterialTheme.colorScheme.primary)
-                    .clickable(onClick = onDoneClick),
+                    .clickable(enabled = isLoading != true) { onDoneClick(invitedEmails.toList()) },
                 contentAlignment = Alignment.Center
             ) {
                 Text(

@@ -23,6 +23,7 @@ import com.traveo.app.feature.home.presentation.HomeUiState
 import com.traveo.app.feature.profile.domain.model.UserProfile
 import com.traveo.app.feature.profile.presentation.ProfileScreen
 import com.traveo.app.feature.trips.presentation.MyTripsScreen
+import com.traveo.app.feature.trips.presentation.TripsUiState
 
 private val MainNavItems = listOf(
     floatingNavItem("Home", R.drawable.ic_nav_home, iconSize = 24.dp),
@@ -39,7 +40,7 @@ fun MainScreen(
     onNotificationClick: () -> Unit = {},
     onResortClick: (String) -> Unit = {},
     onAddTripClick: () -> Unit = {},
-    onTripDetailClick: () -> Unit = {},
+    onTripDetailClick: (String) -> Unit = {},
     onProfileSearchClick: () -> Unit = {},
     onProfileUpgradeClick: () -> Unit = {},
     onProfileSettingClick: (String) -> Unit = {},
@@ -48,6 +49,9 @@ fun MainScreen(
     onHomeCategorySelected: (Int) -> Unit = {},
     onHomeLocationSelected: (String) -> Unit = {},
     onHomeFavoriteClick: (String) -> Unit = {},
+    tripsUiState: TripsUiState = TripsUiState(),
+    onTripsRefresh: (() -> Unit)? = null,
+    onTripFilterSelected: (Int) -> Unit = {},
     userProfile: UserProfile? = null,
     isProfileLoading: Boolean? = null,
     profileErrorMessage: String? = null,
@@ -79,6 +83,12 @@ fun MainScreen(
                 )
                 1 -> FinanceScreen()
                 2 -> MyTripsScreen(
+                    trips = tripsUiState.trips,
+                    selectedFilterIndex = tripsUiState.selectedFilterIndex,
+                    isLoading = tripsUiState.isLoading,
+                    errorMessage = tripsUiState.errorMessage,
+                    onFilterSelected = onTripFilterSelected,
+                    onRefresh = onTripsRefresh,
                     onSearchClick = onSearchClick,
                     onTripClick = onTripDetailClick,
                     onAddTripClick = onAddTripClick

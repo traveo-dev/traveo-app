@@ -115,6 +115,9 @@ private fun daysBetweenInclusive(start: CalendarDay, end: CalendarDay): Int {
     return (diffDays + 1).coerceAtLeast(1)
 }
 
+private fun formatIsoDate(d: CalendarDay): String =
+    String.format(Locale.US, "%04d-%02d-%02d", d.year, d.month + 1, d.day)
+
 private fun formatShortDate(d: CalendarDay): String = "${d.day} ${ShortMonthNames[d.month]}"
 
 private data class DatePreset(
@@ -130,7 +133,7 @@ fun CreateTripDatesScreen(
     isLoading: Boolean? = null,
     onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
-    onContinueClick: () -> Unit = {}
+    onContinueClick: (name: String, startDate: String, endDate: String) -> Unit = { _, _, _ -> }
 ) {
     var tripName by remember { mutableStateOf("Poland Road Trip") }
     var displayYear by remember { mutableIntStateOf(2026) }
@@ -415,7 +418,14 @@ fun CreateTripDatesScreen(
             }
             }
 
-            TripStepFooter(activeIndex = 0, onContinueClick = onContinueClick)
+            TripStepFooter(
+                activeIndex = 0,
+                onContinueClick = {
+                    val start = rangeStart ?: CalendarDay(2026, Calendar.SEPTEMBER, 12, true)
+                    val end = rangeEnd ?: start
+                    onContinueClick(tripName, formatIsoDate(start), formatIsoDate(end))
+                }
+            )
         }
     }
 

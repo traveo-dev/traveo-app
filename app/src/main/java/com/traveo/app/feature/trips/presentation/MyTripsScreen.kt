@@ -29,41 +29,63 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.traveo.app.R
 import com.traveo.app.core.designsystem.shimmer.ShimmerDefaults
 import com.traveo.app.core.designsystem.shimmer.ShimmerTone
 import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
 import com.traveo.app.core.designsystem.shimmer.shimmer
 import com.traveo.app.core.designsystem.theme.TraveoTheme
+import com.traveo.app.feature.trips.domain.model.LiveTransit
+import com.traveo.app.feature.trips.domain.model.TripSummary
+import java.text.SimpleDateFormat
+import java.util.Locale
 
-private val FilterTabs = listOf("Active", "Upcoming", "Drafts", "Archive")
+private val FilterTabs = TripFilterTabs
+
+private fun formatTripDateBadge(startIso: String, endIso: String): String {
+    val iso = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+    val dayFmt = SimpleDateFormat("d", Locale.US)
+    val dayMonthFmt = SimpleDateFormat("d MMM", Locale.US)
+    return runCatching {
+        val s = iso.parse(startIso) ?: return "$startIso–$endIso"
+        val e = iso.parse(endIso) ?: return "$startIso–$endIso"
+        val sMonth = SimpleDateFormat("MMMyyyy", Locale.US).format(s)
+        val eMonth = SimpleDateFormat("MMMyyyy", Locale.US).format(e)
+        if (sMonth == eMonth) {
+            "${dayFmt.format(s)}–${dayMonthFmt.format(e)}"
+        } else {
+            "${dayMonthFmt.format(s)} – ${dayMonthFmt.format(e)}"
+        }
+    }.getOrDefault("$startIso–$endIso")
+}
 
 @Composable
 fun MyTripsScreen(
+    trips: List<TripSummary> = emptyList(),
+    selectedFilterIndex: Int = 0,
     isLoading: Boolean? = null,
+    errorMessage: String? = null,
+    onFilterSelected: (Int) -> Unit = {},
     onRefresh: (() -> Unit)? = null,
     onSearchClick: () -> Unit = {},
-    onTripClick: () -> Unit = {},
+    onTripClick: (String) -> Unit = {},
     onAddTripClick: () -> Unit = {}
 ) {
-    var selectedFilterIndex by remember { mutableIntStateOf(0) }
+    val activeTransitTrip = remember(trips) { trips.firstOrNull { it.liveTransit != null } }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Surface(
@@ -126,45 +148,132 @@ fun MyTripsScreen(
                             FilterChip(
                                 title = title,
                                 isSelected = selectedFilterIndex == index,
-                                isLoading = refreshing,
-                                onClick = { selectedFilterIndex = index }
+                                isLoading = false,
+                                onClick = { onFilterSelected(index) }
                             )
                         }
                     }
 
-                    // Active trip
-                    ActiveTripCard(
-                        isLoading = refreshing,
-                        onClick = onTripClick,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 20.dp, start = 16.dp, end = 16.dp)
-                    )
-
-                    // Trip list
-                    Column(
-                        modifier = Modifier.padding(top = 20.dp, start = 16.dp, end = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        TripCardItem(
-                            imageRes = R.drawable.resort_the_mulia,
-                            title = "Poland Road Trip",
-                            location = "Kraków, Poland",
-                            dateBadge = "12–19 Sep",
-                            peopleBadge = "4 people",
-                            isLoading = refreshing,
-                            onClick = onTripClick
+                    if (refreshing && trips.isEmpty()) {
+                        ActiveTripCard(
+                            transit = LiveTransit(
+                                mode = "train",
+                                route = "Poznań → Kraków",
+                                subtitle = "On the way now · IC 3812",
+                                arrivalTime = "18:40",
+                                progress = 0.6f,
+                                leftLabel = "Platform",
+                                leftValue = "4 · Car 7",
+                                rightLabel = "Next stop",
+                                rightValue = "Katowice"
+                            ),
+                            isLoading = true,
+                            onClick = {},
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 20.dp, start = 16.dp, end = 16.dp)
                         )
 
-                        TripCardItem(
-                            imageRes = R.drawable.resort_kayumanis,
-                            title = "Bali Escape",
-                            location = "Ubud, Indonesia",
-                            dateBadge = "2–14 Oct",
-                            peopleBadge = "2 people",
-                            isLoading = refreshing,
-                            onClick = onTripClick
-                        )
+                        Column(
+                            modifier = Modifier.padding(top = 20.dp, start = 16.dp, end = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            repeat(2) {
+                                TripCardItem(
+                                    imageRes = R.drawable.resort_the_mulia,
+                                    imageUrl = null,
+                                    title = "Loading trip",
+                                    location = "Loading location",
+                                    dateBadge = "12–19 Sep",
+                                    peopleBadge = "2 people",
+                                    isLoading = true,
+                                    onClick = {}
+                                )
+                            }
+                        }
+                    } else if (!errorMessage.isNullOrBlank() && trips.isEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 20.dp, start = 16.dp, end = 16.dp)
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(MaterialTheme.colorScheme.surface)
+                                .padding(24.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = errorMessage,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.outline
+                                )
+                                if (onRefresh != null) {
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                    Text(
+                                        text = "Tap to retry",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.clickable(onClick = onRefresh)
+                                    )
+                                }
+                            }
+                        }
+                    } else if (trips.isEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 20.dp, start = 16.dp, end = 16.dp)
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(MaterialTheme.colorScheme.surface)
+                                .padding(28.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = "No ${FilterTabs.getOrElse(selectedFilterIndex) { "trips" }.lowercase()} trips yet",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = "Tap + to plan your next trip",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.outline
+                                )
+                            }
+                        }
+                    } else {
+                        // Active transit card if any trip has live transit
+                        if (activeTransitTrip?.liveTransit != null) {
+                            ActiveTripCard(
+                                transit = activeTransitTrip.liveTransit,
+                                isLoading = refreshing,
+                                onClick = { onTripClick(activeTransitTrip.id) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 20.dp, start = 16.dp, end = 16.dp)
+                            )
+                        }
+
+                        // Trip list
+                        Column(
+                            modifier = Modifier.padding(top = 20.dp, start = 16.dp, end = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            trips.forEachIndexed { index, trip ->
+                                val fallbackRes = if (index % 2 == 0) R.drawable.resort_the_mulia else R.drawable.resort_kayumanis
+                                TripCardItem(
+                                    imageRes = fallbackRes,
+                                    imageUrl = trip.coverImageUrl,
+                                    title = trip.name,
+                                    location = trip.primaryLocation,
+                                    dateBadge = formatTripDateBadge(trip.startDate, trip.endDate),
+                                    peopleBadge = "${trip.memberCount} ${if (trip.memberCount == 1) "person" else "people"}",
+                                    isLoading = refreshing,
+                                    onClick = { onTripClick(trip.id) }
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -218,6 +327,7 @@ private fun FilterChip(
 
 @Composable
 private fun ActiveTripCard(
+    transit: LiveTransit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     isLoading: Boolean = false
@@ -250,7 +360,7 @@ private fun ActiveTripCard(
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_train),
-                        contentDescription = "Train",
+                        contentDescription = "Transit",
                         tint = Color.White,
                         modifier = Modifier.size(24.dp)
                     )
@@ -260,7 +370,7 @@ private fun ActiveTripCard(
 
                 Column {
                     Text(
-                        text = "Poznań → Kraków",
+                        text = transit.route,
                         style = MaterialTheme.typography.bodyLarge,
                         color = Color.White,
                         maxLines = 1,
@@ -273,7 +383,7 @@ private fun ActiveTripCard(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "On the way now · IC 3812",
+                        text = transit.subtitle,
                         style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
                         color = Color(0xFFA1A2A6),
                         maxLines = 1,
@@ -291,7 +401,7 @@ private fun ActiveTripCard(
 
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = "18:40",
+                    text = transit.arrivalTime,
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontSize = 24.sp,
                         lineHeight = 1.24.em,
@@ -331,7 +441,7 @@ private fun ActiveTripCard(
                 Box(
                     modifier = Modifier
                         .fillMaxHeight()
-                        .fillMaxWidth(0.6f)
+                        .fillMaxWidth(transit.progress.coerceIn(0.1f, 1f))
                         .clip(RoundedCornerShape(50))
                         .background(MaterialTheme.colorScheme.primary)
                 )
@@ -344,14 +454,14 @@ private fun ActiveTripCard(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             InfoTile(
-                label = "Platform",
-                value = "4 · Car 7",
+                label = transit.leftLabel,
+                value = transit.leftValue,
                 isLoading = isLoading,
                 modifier = Modifier.weight(1f)
             )
             InfoTile(
-                label = "Next stop",
-                value = "Katowice",
+                label = transit.rightLabel,
+                value = transit.rightValue,
                 isLoading = isLoading,
                 modifier = Modifier.weight(1f)
             )
@@ -428,6 +538,7 @@ private fun InfoTile(
 @Composable
 private fun TripCardItem(
     @DrawableRes imageRes: Int,
+    imageUrl: String?,
     title: String,
     location: String,
     dateBadge: String,
@@ -452,12 +563,23 @@ private fun TripCardItem(
                 .shimmer(visible = isLoading, shape = RoundedCornerShape(18.dp))
         ) {
             if (!isLoading) {
-                Image(
-                    painter = painterResource(id = imageRes),
-                    contentDescription = title,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
+                if (!imageUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = imageUrl,
+                        contentDescription = title,
+                        placeholder = painterResource(id = imageRes),
+                        error = painterResource(id = imageRes),
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Image(
+                        painter = painterResource(id = imageRes),
+                        contentDescription = title,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                }
             }
         }
 
