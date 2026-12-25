@@ -51,17 +51,30 @@ import com.traveo.app.core.designsystem.shimmer.ShimmerDefaults
 import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
 import com.traveo.app.core.designsystem.shimmer.shimmer
 import com.traveo.app.core.designsystem.theme.TraveoTheme
+import com.traveo.app.feature.trips.domain.model.TripMemberModel
+import com.traveo.app.feature.trips.domain.model.TripPendingInviteModel
+import java.util.Locale
 
 // Purple used for initials avatars. The theme has no token for it yet.
 private val InitialsPurple = Color(0xFF7B4DFF)
 
 private data class MemberItem(
+    val userId: String = "",
     val name: String,
     val subtitle: String,
     val role: String,
     @DrawableRes val avatarRes: Int? = null,
     val initials: String? = null
 )
+
+private fun computeInitials(name: String): String {
+    val parts = name.trim().split(" ").filter { it.isNotBlank() }
+    return when {
+        parts.size >= 2 -> "${parts[0].first()}${parts[1].first()}".uppercase(Locale.US)
+        parts.size == 1 -> parts[0].take(2).uppercase(Locale.US)
+        else -> "TR"
+    }
+}
 
 private data class AccessRight(
     val role: String,
@@ -70,10 +83,10 @@ private data class AccessRight(
 )
 
 private val SampleMembers = listOf(
-    MemberItem("Andrii Bielov", "You · created the trip", "Owner", avatarRes = R.drawable.img_profile_logo),
-    MemberItem("Kate Melnyk", "kate.m@gmail.com", "Editor", avatarRes = R.drawable.img_profile_logo),
-    MemberItem("Denys Kovalenko", "denys.k@gmail.com", "Editor", avatarRes = R.drawable.img_profile_logo),
-    MemberItem("Olha Serhiienko", "olha.s@gmail.com", "Viewer", initials = "OS")
+    MemberItem("u1", "Andrii Bielov", "You · created the trip", "Owner", avatarRes = R.drawable.img_profile_logo),
+    MemberItem("u2", "Kate Melnyk", "kate.m@gmail.com", "Editor", avatarRes = R.drawable.img_profile_logo),
+    MemberItem("u3", "Denys Kovalenko", "denys.k@gmail.com", "Editor", avatarRes = R.drawable.img_profile_logo),
+    MemberItem("u4", "Olha Serhiienko", "olha.s@gmail.com", "Viewer", initials = "OS")
 )
 
 private val AccessRights = listOf(
@@ -85,14 +98,35 @@ private val AccessRights = listOf(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TripMembersScreen(
+    tripName: String = "Poland Road Trip",
+    members: List<TripMemberModel> = emptyList(),
+    pendingInvites: List<TripPendingInviteModel> = emptyList(),
     isLoading: Boolean? = null,
     onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
-    onInviteMoreClick: () -> Unit = {}
+    onInviteMoreClick: () -> Unit = {},
+    onRoleSelected: (userId: String, role: String) -> Unit = { _, _ -> }
 ) {
     var selectedMember by remember { mutableStateOf<MemberItem?>(null) }
     var activeRole by remember { mutableStateOf("Editor") }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    val displayMembers = remember(members) {
+        if (members.isEmpty()) {
+            SampleMembers
+        } else {
+            members.map { m ->
+                MemberItem(
+                    userId = m.userId,
+                    name = m.name,
+                    subtitle = m.subtitle,
+                    role = m.role.replaceFirstChar { it.uppercase() },
+                    avatarRes = if (m.isCurrentUser) R.drawable.img_profile_logo else null,
+                    initials = if (m.isCurrentUser) null else computeInitials(m.name)
+                )
+            }
+        }
+    }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -144,7 +178,7 @@ fun TripMembersScreen(
                     }
 
                     Text(
-                        text = "Poland Road Trip · 4 people",
+                        text = "$tripName · ${displayMembers.size} ${if (displayMembers.size == 1) "person" else "people"}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.outline,
                         modifier = Modifier.shimmer(visible = refreshing, shape = ShimmerDefaults.TextShape)
@@ -157,7 +191,7 @@ fun TripMembersScreen(
                             .clip(RoundedCornerShape(24.dp))
                             .background(MaterialTheme.colorScheme.surface)
                     ) {
-                        SampleMembers.forEachIndexed { index, member ->
+                        displayMembers.forEachIndexed { index, member ->
                             MemberRow(
                                 member = member,
                                 isLoading = refreshing,
@@ -167,27 +201,34 @@ fun TripMembersScreen(
                                 }
                             )
 
-                            if (index != SampleMembers.lastIndex) RowDivider()
+                            if (index != displayMembers.lastIndex) RowDivider()
                         }
                     }
 
                     // Pending invites
-                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Text(
-                            text = "Pending invites",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.outline
-                        )
+                    if (pendingInvites.isNotEmpty() || refreshing) {
+                        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Text(
+                                text = "Pending invites",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.outline
+                            )
 
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(24.dp))
-                                .background(MaterialTheme.colorScheme.surface)
-                        ) {
-                            PendingInviteRow(email = "maks.i@gmail.com", time = "Sent 2 days ago", isLoading = refreshing)
-                            RowDivider()
-                            PendingInviteRow(email = "+48 512 004 118", time = "Sent yesterday", isLoading = refreshing)
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(24.dp))
+                                    .background(MaterialTheme.colorScheme.surface)
+                            ) {
+                                pendingInvites.forEachIndexed { index, invite ->
+                                    PendingInviteRow(
+                                        email = invite.emailOrPhone,
+                                        time = "Code: ${invite.inviteCode}",
+                                        isLoading = refreshing
+                                    )
+                                    if (index != pendingInvites.lastIndex) RowDivider()
+                                }
+                            }
                         }
                     }
                 }
@@ -261,8 +302,14 @@ fun TripMembersScreen(
                         AccessRights.forEach { right ->
                             AccessRightCard(
                                 right = right,
-                                isSelected = activeRole == right.role,
-                                onClick = { activeRole = right.role }
+                                isSelected = activeRole.equals(right.role, ignoreCase = true),
+                                onClick = {
+                                    activeRole = right.role
+                                    if (member.userId.isNotBlank()) {
+                                        onRoleSelected(member.userId, right.role)
+                                    }
+                                    selectedMember = null
+                                }
                             )
                         }
                     }

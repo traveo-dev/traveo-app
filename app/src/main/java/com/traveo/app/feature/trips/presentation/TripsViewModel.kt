@@ -137,4 +137,80 @@ class TripsViewModel @Inject constructor(
     fun clearSessionState() {
         _uiState.value = TripsUiState()
     }
+
+    fun loadTripMembers(tripId: String, forceRefresh: Boolean = false) {
+        val current = _uiState.value
+        if (current.isMembersLoading) return
+        if (!forceRefresh && current.tripMembers.isNotEmpty() && current.selectedTrip?.id == tripId) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isMembersLoading = true) }
+            when (val result = tripsRepository.getTripMembers(tripId)) {
+                is AppResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            tripMembers = result.data.members,
+                            pendingInvites = result.data.pendingInvites,
+                            isMembersLoading = false
+                        )
+                    }
+                }
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(isMembersLoading = false) }
+                    _events.send(TripsUiEvent.ShowMessage(result.message))
+                }
+            }
+        }
+    }
+
+    fun inviteToTrip(tripId: String, invites: List<String>) {
+        if (_uiState.value.isCreatingTrip) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isCreatingTrip = true) }
+            when (val result = tripsRepository.inviteToTrip(tripId, invites)) {
+                is AppResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            tripMembers = result.data.members,
+                            pendingInvites = result.data.pendingInvites,
+                            isCreatingTrip = false
+                        )
+                    }
+                    _events.send(TripsUiEvent.InvitesSent)
+                }
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(isCreatingTrip = false) }
+                    _events.send(TripsUiEvent.ShowMessage(result.message))
+                }
+            }
+        }
+    }
+
+    fun updateMemberRole(tripId: String, memberUserId: String, role: String) {
+        val normalizedRole = role.lowercase()
+        val previous = _uiState.value.tripMembers
+        _uiState.update { state ->
+            state.copy(
+                tripMembers = state.tripMembers.map {
+                    if (it.userId == memberUserId) it.copy(role = normalizedRole) else it
+                }
+            )
+        }
+        viewModelScope.launch {
+            when (val result = tripsRepository.updateMemberRole(tripId, memberUserId, normalizedRole)) {
+                is AppResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            tripMembers = result.data.members,
+                            pendingInvites = result.data.pendingInvites
+                        )
+                    }
+                }
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(tripMembers = previous) }
+                    _events.send(TripsUiEvent.ShowMessage(result.message))
+                }
+            }
+        }
+    }
 }

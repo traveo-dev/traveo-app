@@ -283,6 +283,10 @@ fun TraveoAppNavigation(
                     Toast.makeText(context, "Trip created!", Toast.LENGTH_SHORT).show()
                     navigateTo(Screen.TRIP_DETAIL)
                 }
+                TripsUiEvent.InvitesSent -> {
+                    Toast.makeText(context, "Invites sent!", Toast.LENGTH_SHORT).show()
+                    popBack()
+                }
             }
         }
     }
@@ -747,8 +751,9 @@ fun TraveoAppNavigation(
                     isLoading = tripsUiState.isCreatingTrip,
                     onBackClick = { popBack() },
                     onDoneClick = { invites ->
-                        if (isInvitingForExistingTrip) {
-                            popBack()
+                        val activeTripId = tripsUiState.selectedTrip?.id
+                        if (isInvitingForExistingTrip && !activeTripId.isNullOrBlank()) {
+                            tripsViewModel.inviteToTrip(activeTripId, invites)
                         } else {
                             tripsViewModel.createTripFromWizard(invites)
                         }
@@ -757,6 +762,7 @@ fun TraveoAppNavigation(
             }
             Screen.TRIP_DETAIL -> {
                 TripDetailScreen(
+                    trip = tripsUiState.selectedTrip,
                     onBackClick = { popBack() },
                     onMembersClick = { navigateTo(Screen.TRIP_MEMBERS) },
                     onAddExpenseClick = { navigateTo(Screen.ADD_EXPENSE) },
@@ -765,11 +771,31 @@ fun TraveoAppNavigation(
                 )
             }
             Screen.TRIP_MEMBERS -> {
+                val activeTrip = tripsUiState.selectedTrip
+                LaunchedEffect(activeTrip?.id) {
+                    if (activeTrip != null) {
+                        tripsViewModel.loadTripMembers(activeTrip.id)
+                    }
+                }
                 TripMembersScreen(
+                    tripName = activeTrip?.name ?: "Trip",
+                    members = tripsUiState.tripMembers,
+                    pendingInvites = tripsUiState.pendingInvites,
+                    isLoading = tripsUiState.isMembersLoading,
+                    onRefresh = {
+                        if (activeTrip != null) {
+                            tripsViewModel.loadTripMembers(activeTrip.id, forceRefresh = true)
+                        }
+                    },
                     onBackClick = { popBack() },
                     onInviteMoreClick = {
                         isInvitingForExistingTrip = true
                         navigateTo(Screen.INVITE_FRIENDS)
+                    },
+                    onRoleSelected = { targetUserId, role ->
+                        if (activeTrip != null) {
+                            tripsViewModel.updateMemberRole(activeTrip.id, targetUserId, role)
+                        }
                     }
                 )
             }

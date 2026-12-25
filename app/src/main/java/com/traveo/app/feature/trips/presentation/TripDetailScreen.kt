@@ -56,12 +56,17 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.traveo.app.R
 import com.traveo.app.core.designsystem.shimmer.ShimmerDefaults
 import com.traveo.app.core.designsystem.shimmer.ShimmerTone
 import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
 import com.traveo.app.core.designsystem.shimmer.shimmer
 import com.traveo.app.core.designsystem.theme.TraveoTheme
+import com.traveo.app.feature.trips.domain.model.TripSummary
+import java.text.SimpleDateFormat
+import java.util.Locale
+import kotlin.math.roundToInt
 
 private val HeroHeight = 300.dp
 private val SheetOverlap = 40.dp
@@ -82,8 +87,23 @@ private val OverviewWidgets = listOf(
     OverviewWidget(R.drawable.ic_checklist, "Packing list", "12 of 18 done")
 )
 
+private fun formatHeroDateRange(startIso: String, endIso: String): String {
+    val iso = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+    val dayFmt = SimpleDateFormat("d", Locale.US)
+    val dayMonthFmt = SimpleDateFormat("d MMM", Locale.US)
+    return runCatching {
+        val s = iso.parse(startIso) ?: return "$startIso–$endIso"
+        val e = iso.parse(endIso) ?: return "$startIso–$endIso"
+        val sMonth = SimpleDateFormat("MMMyyyy", Locale.US).format(s)
+        val eMonth = SimpleDateFormat("MMMyyyy", Locale.US).format(e)
+        if (sMonth == eMonth) "${dayFmt.format(s)}–${dayMonthFmt.format(e)}"
+        else "${dayMonthFmt.format(s)} – ${dayMonthFmt.format(e)}"
+    }.getOrDefault("$startIso–$endIso")
+}
+
 @Composable
 fun TripDetailScreen(
+    trip: TripSummary? = null,
     isLoading: Boolean? = null,
     onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
@@ -92,6 +112,22 @@ fun TripDetailScreen(
     onAddEventClick: () -> Unit = {},
     onEventClick: () -> Unit = {}
 ) {
+    val tripTitle = trip?.name ?: "Poland Road Trip"
+    val tripLocation = trip?.primaryLocation?.ifBlank { null } ?: "Kraków, Poland"
+    val tripDateText = if (trip != null) formatHeroDateRange(trip.startDate, trip.endDate) else "12–19 Sep"
+    val cityCount = (trip?.destinations?.size ?: 3).coerceAtLeast(1)
+    val citiesText = "$cityCount ${if (cityCount == 1) "city" else "cities"}"
+    val memberCount = (trip?.memberCount ?: 4).coerceAtLeast(1)
+    val primaryCity = trip?.destinations?.firstOrNull()?.city ?: "Kraków"
+    val budgetTotal = trip?.totalBudget?.roundToInt() ?: 2000
+    val dynamicWidgets = remember(primaryCity, budgetTotal) {
+        listOf(
+            OverviewWidget(R.drawable.ic_weather, "Weather in $primaryCity", "+21°C · Sunny"),
+            OverviewWidget(R.drawable.ic_wallet, "Budget", "$$budgetTotal total"),
+            OverviewWidget(R.drawable.ic_document, "Documents", "6 tickets & files"),
+            OverviewWidget(R.drawable.ic_checklist, "Packing list", "12 of 18 done")
+        )
+    }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var selectedDayIndex by rememberSaveable { mutableIntStateOf(0) }
     var selectedBudgetFilterIndex by rememberSaveable { mutableIntStateOf(0) }
@@ -131,12 +167,24 @@ fun TripDetailScreen(
                         .shimmer(visible = refreshing, shape = RectangleShape)
                 ) {
                     if (!refreshing) {
-                        Image(
-                            painter = painterResource(id = R.drawable.resort_the_mulia),
-                            contentDescription = "Poland Road Trip",
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
-                        )
+                        val coverUrl = trip?.coverImageUrl
+                        if (!coverUrl.isNullOrBlank()) {
+                            AsyncImage(
+                                model = coverUrl,
+                                contentDescription = tripTitle,
+                                placeholder = painterResource(id = R.drawable.resort_the_mulia),
+                                error = painterResource(id = R.drawable.resort_the_mulia),
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        } else {
+                            Image(
+                                painter = painterResource(id = R.drawable.resort_the_mulia),
+                                contentDescription = tripTitle,
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        }
 
                         Box(
                             modifier = Modifier
@@ -168,7 +216,7 @@ fun TripDetailScreen(
                                 )
                                 Spacer(modifier = Modifier.width(5.dp))
                                 Text(
-                                    text = "Kraków, Poland",
+                                    text = tripLocation,
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = Color.White
                                 )
@@ -177,7 +225,7 @@ fun TripDetailScreen(
                             Spacer(modifier = Modifier.height(6.dp))
 
                             Text(
-                                text = "Poland Road Trip",
+                                text = tripTitle,
                                 style = MaterialTheme.typography.headlineLarge.copy(
                                     fontSize = 30.sp,
                                     fontWeight = FontWeight.W500
@@ -188,9 +236,9 @@ fun TripDetailScreen(
                             Spacer(modifier = Modifier.height(10.dp))
 
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                HeroPill(text = "12–19 Sep")
+                                HeroPill(text = tripDateText)
                                 Spacer(modifier = Modifier.width(6.dp))
-                                HeroPill(text = "3 cities")
+                                HeroPill(text = citiesText)
                                 Spacer(modifier = Modifier.width(6.dp))
 
                                 Row(
@@ -199,8 +247,12 @@ fun TripDetailScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     MemberAvatar(avatarRes = R.drawable.img_profile_logo)
-                                    MemberAvatar(avatarRes = R.drawable.img_profile_logo)
-                                    MemberAvatar(avatarRes = R.drawable.img_profile_logo)
+                                    if (memberCount > 1) {
+                                        MemberAvatar(avatarRes = R.drawable.img_profile_logo)
+                                    }
+                                    if (memberCount > 2) {
+                                        MemberAvatar(avatarRes = R.drawable.img_profile_logo)
+                                    }
 
                                     Box(
                                         modifier = Modifier
@@ -211,7 +263,7 @@ fun TripDetailScreen(
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
-                                            text = "+1",
+                                            text = if (memberCount > 3) "+${memberCount - 3}" else "$memberCount",
                                             style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
                                             color = Color.White
                                         )
@@ -278,7 +330,7 @@ fun TripDetailScreen(
                                         NextFlightCard(isLoading = refreshing, onClick = onEventClick)
 
                                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                            OverviewWidgets.chunked(2).forEach { rowItems ->
+                                            dynamicWidgets.chunked(2).forEach { rowItems ->
                                                 Row(
                                                     modifier = Modifier.fillMaxWidth(),
                                                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -374,7 +426,7 @@ fun TripDetailScreen(
                     }
 
                     Text(
-                        text = "Poland Road Trip",
+                        text = tripTitle,
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontSize = 18.sp,
                             fontWeight = FontWeight.W400

@@ -2,6 +2,9 @@ package com.traveo.app.feature.trips.data.remote.dto
 
 import com.traveo.app.feature.trips.domain.model.LiveTransit
 import com.traveo.app.feature.trips.domain.model.TripDestination
+import com.traveo.app.feature.trips.domain.model.TripMemberModel
+import com.traveo.app.feature.trips.domain.model.TripMembersData
+import com.traveo.app.feature.trips.domain.model.TripPendingInviteModel
 import com.traveo.app.feature.trips.domain.model.TripSummary
 import kotlinx.serialization.Serializable
 
@@ -70,6 +73,41 @@ data class CreateTripResponseDto(
     val message: String = "Trip created!"
 )
 
+@Serializable
+data class TripMemberDto(
+    val userId: String,
+    val name: String,
+    val subtitle: String,
+    val role: String,
+    val avatarUrl: String? = null,
+    val isCurrentUser: Boolean = false
+)
+
+@Serializable
+data class TripInviteDto(
+    val id: String,
+    val emailOrPhone: String,
+    val inviteCode: String,
+    val status: String,
+    val createdAt: String
+)
+
+@Serializable
+data class TripMembersResponseDto(
+    val members: List<TripMemberDto>,
+    val pendingInvites: List<TripInviteDto>
+)
+
+@Serializable
+data class InviteToTripRequestDto(
+    val invites: List<String>
+)
+
+@Serializable
+data class UpdateMemberRoleRequestDto(
+    val role: String
+)
+
 fun TripDestinationDto.toDomain() = TripDestination(
     id = id,
     city = city,
@@ -102,4 +140,26 @@ fun TripSummaryDto.toDomain() = TripSummary(
     totalBudget = totalBudget,
     destinations = destinations.map { it.toDomain() },
     liveTransit = liveTransit?.toDomain()
+)
+
+fun TripMemberDto.toDomain() = TripMemberModel(
+    userId = userId,
+    name = name,
+    subtitle = subtitle,
+    role = role,
+    avatarUrl = avatarUrl,
+    isCurrentUser = isCurrentUser
+)
+
+fun TripInviteDto.toDomain() = TripPendingInviteModel(
+    id = id,
+    emailOrPhone = emailOrPhone,
+    inviteCode = inviteCode,
+    status = status,
+    createdAt = createdAt
+)
+
+fun TripMembersResponseDto.toDomain() = TripMembersData(
+    members = members.map { it.toDomain() },
+    pendingInvites = pendingInvites.map { it.toDomain() }
 )

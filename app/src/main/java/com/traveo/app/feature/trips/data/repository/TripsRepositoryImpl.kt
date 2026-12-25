@@ -6,8 +6,11 @@ import com.traveo.app.core.network.safeApiCall
 import com.traveo.app.feature.trips.data.remote.TripsApi
 import com.traveo.app.feature.trips.data.remote.dto.CreateTripDestinationRequestDto
 import com.traveo.app.feature.trips.data.remote.dto.CreateTripRequestDto
+import com.traveo.app.feature.trips.data.remote.dto.InviteToTripRequestDto
+import com.traveo.app.feature.trips.data.remote.dto.UpdateMemberRoleRequestDto
 import com.traveo.app.feature.trips.data.remote.dto.toDomain
 import com.traveo.app.feature.trips.domain.model.CreateTripDraftDestination
+import com.traveo.app.feature.trips.domain.model.TripMembersData
 import com.traveo.app.feature.trips.domain.model.TripSummary
 import com.traveo.app.feature.trips.domain.repository.TripsRepository
 import kotlinx.coroutines.CoroutineDispatcher
@@ -58,6 +61,32 @@ class TripsRepositoryImpl @Inject constructor(
                     invites = invites
                 )
             ).trip.toDomain()
+        }
+    }
+
+    override suspend fun getTripMembers(tripId: String): AppResult<TripMembersData> =
+        withContext(ioDispatcher) {
+            safeApiCall(json) {
+                tripsApi.getTripMembers(tripId).toDomain()
+            }
+        }
+
+    override suspend fun inviteToTrip(
+        tripId: String,
+        invites: List<String>
+    ): AppResult<TripMembersData> = withContext(ioDispatcher) {
+        safeApiCall(json) {
+            tripsApi.inviteToTrip(tripId, InviteToTripRequestDto(invites)).toDomain()
+        }
+    }
+
+    override suspend fun updateMemberRole(
+        tripId: String,
+        userId: String,
+        role: String
+    ): AppResult<TripMembersData> = withContext(ioDispatcher) {
+        safeApiCall(json) {
+            tripsApi.updateMemberRole(tripId, userId, UpdateMemberRoleRequestDto(role)).toDomain()
         }
     }
 }

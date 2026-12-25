@@ -1,6 +1,8 @@
 package com.traveo.app.feature.trips.presentation
 
 import com.traveo.app.feature.trips.domain.model.CreateTripDraftDestination
+import com.traveo.app.feature.trips.domain.model.TripMemberModel
+import com.traveo.app.feature.trips.domain.model.TripPendingInviteModel
 import com.traveo.app.feature.trips.domain.model.TripSummary
 
 val TripFilterTabs = listOf("Active", "Upcoming", "Drafts", "Archive")
@@ -20,10 +22,14 @@ data class TripsUiState(
     val isCreatingTrip: Boolean = false,
 
     // Selected trip detail
-    val selectedTrip: TripSummary? = null
+    val selectedTrip: TripSummary? = null,
+    val tripMembers: List<TripMemberModel> = emptyList(),
+    val pendingInvites: List<TripPendingInviteModel> = emptyList(),
+    val isMembersLoading: Boolean = false
 )
 
 sealed interface TripsUiEvent {
     data class ShowMessage(val message: String) : TripsUiEvent
     data class TripCreated(val tripId: String) : TripsUiEvent
+    data object InvitesSent : TripsUiEvent
 }

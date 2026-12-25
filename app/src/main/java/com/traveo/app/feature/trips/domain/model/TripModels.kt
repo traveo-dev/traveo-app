@@ -39,3 +39,25 @@ data class CreateTripDraftDestination(
     val country: String,
     val nights: Int
 )
+
+data class TripMemberModel(
+    val userId: String,
+    val name: String,
+    val subtitle: String,
+    val role: String,
+    val avatarUrl: String?,
+    val isCurrentUser: Boolean
+)
+
+data class TripPendingInviteModel(
+    val id: String,
+    val emailOrPhone: String,
+    val inviteCode: String,
+    val status: String,
+    val createdAt: String
+)
+
+data class TripMembersData(
+    val members: List<TripMemberModel>,
+    val pendingInvites: List<TripPendingInviteModel>
+)
