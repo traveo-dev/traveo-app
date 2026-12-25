@@ -42,8 +42,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import com.traveo.app.R
+import com.traveo.app.core.designsystem.component.TraveoAsyncImage
 import com.traveo.app.core.designsystem.shimmer.ShimmerDefaults
 import com.traveo.app.core.designsystem.shimmer.ShimmerTone
 import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
@@ -563,23 +563,12 @@ private fun TripCardItem(
                 .shimmer(visible = isLoading, shape = RoundedCornerShape(18.dp))
         ) {
             if (!isLoading) {
-                if (!imageUrl.isNullOrBlank()) {
-                    AsyncImage(
-                        model = imageUrl,
-                        contentDescription = title,
-                        placeholder = painterResource(id = imageRes),
-                        error = painterResource(id = imageRes),
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
-                } else {
-                    Image(
-                        painter = painterResource(id = imageRes),
-                        contentDescription = title,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
-                }
+                TraveoAsyncImage(
+                    imageUrl = imageUrl,
+                    contentDescription = title,
+                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.fillMaxSize()
+                )
             }
         }
 

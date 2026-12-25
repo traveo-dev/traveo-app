@@ -184,36 +184,27 @@ internal fun TripBudgetTabContent(
     modifier: Modifier = Modifier
 ) {
     val primary = MaterialTheme.colorScheme.primary
-    val remainingValue = budgetData?.remaining ?: 760.0
-    val totalBudgetValue = budgetData?.totalBudget ?: 2000.0
-    val totalSpentValue = budgetData?.totalSpent ?: 1240.0
-    val usedPercentValue = budgetData?.usedPercent ?: 62
-    val perPersonValue = budgetData?.perPerson ?: 310.0
+    val remainingValue = budgetData?.remaining ?: 0.0
+    val totalBudgetValue = budgetData?.totalBudget ?: 0.0
+    val totalSpentValue = budgetData?.totalSpent ?: 0.0
+    val usedPercentValue = budgetData?.usedPercent ?: 0
+    val perPersonValue = budgetData?.perPerson ?: 0.0
 
     val categories = remember(primary, budgetData) {
-        if (budgetData == null) {
-            listOf(
-                BudgetCategory(R.drawable.ic_bed, "Stays", "3 bookings", 620, SuccessGreen),
-                BudgetCategory(R.drawable.ic_car, "Transport", "7 expenses", 318, primary),
-                BudgetCategory(R.drawable.ic_food, "Food", "12 expenses", 196, FoodOrange),
-                BudgetCategory(R.drawable.ic_ticket, "Activities", "4 tickets", 106, ActivitiesPurple)
-            )
-        } else {
-            budgetData.categories.map { cat ->
-                val (iconRes, title, color) = when (cat.category.lowercase()) {
-                    "stay" -> Triple(R.drawable.ic_bed, "Stays", SuccessGreen)
-                    "transport" -> Triple(R.drawable.ic_car, "Transport", primary)
-                    "food" -> Triple(R.drawable.ic_food, "Food", FoodOrange)
-                    else -> Triple(R.drawable.ic_ticket, "Activities", ActivitiesPurple)
-                }
-                BudgetCategory(
-                    iconRes = iconRes,
-                    title = title,
-                    subtitle = "${cat.count} expense${if (cat.count == 1) "" else "s"}",
-                    amount = cat.totalAmount.roundToInt(),
-                    color = color
-                )
+        (budgetData?.categories ?: emptyList()).map { cat ->
+            val (iconRes, title, color) = when (cat.category.lowercase()) {
+                "stay" -> Triple(R.drawable.ic_bed, "Stays", SuccessGreen)
+                "transport" -> Triple(R.drawable.ic_car, "Transport", primary)
+                "food" -> Triple(R.drawable.ic_food, "Food", FoodOrange)
+                else -> Triple(R.drawable.ic_ticket, "Activities", ActivitiesPurple)
             }
+            BudgetCategory(
+                iconRes = iconRes,
+                title = title,
+                subtitle = "${cat.count} expense${if (cat.count == 1) "" else "s"}",
+                amount = cat.totalAmount.roundToInt(),
+                color = color
+            )
         }
     }
 

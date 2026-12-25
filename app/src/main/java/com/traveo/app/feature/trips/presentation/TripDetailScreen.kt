@@ -56,8 +56,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import com.traveo.app.R
+import com.traveo.app.core.designsystem.component.TraveoAsyncImage
 import com.traveo.app.core.designsystem.shimmer.ShimmerDefaults
 import com.traveo.app.core.designsystem.shimmer.ShimmerTone
 import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
@@ -171,24 +171,11 @@ fun TripDetailScreen(
                         .shimmer(visible = refreshing, shape = RectangleShape)
                 ) {
                     if (!refreshing) {
-                        val coverUrl = trip?.coverImageUrl
-                        if (!coverUrl.isNullOrBlank()) {
-                            AsyncImage(
-                                model = coverUrl,
-                                contentDescription = tripTitle,
-                                placeholder = painterResource(id = R.drawable.resort_the_mulia),
-                                error = painterResource(id = R.drawable.resort_the_mulia),
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop
-                            )
-                        } else {
-                            Image(
-                                painter = painterResource(id = R.drawable.resort_the_mulia),
-                                contentDescription = tripTitle,
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop
-                            )
-                        }
+                        TraveoAsyncImage(
+                            imageUrl = trip?.coverImageUrl,
+                            contentDescription = tripTitle,
+                            modifier = Modifier.fillMaxSize()
+                        )
 
                         Box(
                             modifier = Modifier

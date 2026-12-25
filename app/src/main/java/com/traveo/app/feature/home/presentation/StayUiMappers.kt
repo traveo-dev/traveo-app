@@ -22,7 +22,7 @@ fun StaySummary.toResortItem(): ResortItem {
     val formattedPrice = "$${pricePerNight.roundToInt()}"
     return ResortItem(
         id = id,
-        imageRes = R.drawable.resort_the_mulia,
+        imageRes = null,
         imageUrl = imageUrl,
         city = city,
         country = country,

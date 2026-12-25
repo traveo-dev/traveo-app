@@ -32,7 +32,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import com.traveo.app.R
 import com.traveo.app.core.designsystem.shimmer.ShimmerDefaults
 import com.traveo.app.core.designsystem.shimmer.shimmer
@@ -117,23 +116,13 @@ fun FeaturedResortCard(
                     .shimmer(visible = isLoading, shape = RoundedCornerShape(32.dp))
             ) {
                 if (!isLoading) {
-                    if (!resort.imageUrl.isNullOrBlank()) {
-                        AsyncImage(
-                            model = resort.imageUrl,
-                            contentDescription = resort.name,
-                            placeholder = painterResource(id = resort.imageRes ?: R.drawable.resort_the_mulia),
-                            error = painterResource(id = resort.imageRes ?: R.drawable.resort_the_mulia),
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
-                        )
-                    } else {
-                        Image(
-                            painter = painterResource(id = resort.imageRes ?: R.drawable.resort_the_mulia),
-                            contentDescription = resort.name,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
-                        )
-                    }
+                    TraveoAsyncImage(
+                        imageUrl = resort.imageUrl,
+                        contentDescription = resort.name,
+                        shape = RoundedCornerShape(32.dp),
+                        previewDrawableRes = resort.imageRes,
+                        modifier = Modifier.fillMaxSize()
+                    )
 
                     // Location Badge
                     Box(

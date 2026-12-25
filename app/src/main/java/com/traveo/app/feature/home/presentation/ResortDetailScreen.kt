@@ -75,9 +75,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import coil.compose.AsyncImage
 import com.traveo.app.R
 import com.traveo.app.core.designsystem.component.SectionHeader
+import com.traveo.app.core.designsystem.component.TraveoAsyncImage
 import com.traveo.app.core.designsystem.shimmer.ShimmerLines
 import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
 import com.traveo.app.core.designsystem.shimmer.shimmer
@@ -222,23 +222,11 @@ fun ResortDetailScreen(
                     }
             ) {
                 if (!showShimmer) {
-                    if (activeStay.imageUrl.isNotBlank()) {
-                        AsyncImage(
-                            model = activeStay.imageUrl,
-                            contentDescription = activeStay.name,
-                            placeholder = painterResource(id = R.drawable.resort_kayumanis),
-                            error = painterResource(id = R.drawable.resort_kayumanis),
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
-                        )
-                    } else {
-                        Image(
-                            painter = painterResource(id = R.drawable.resort_kayumanis),
-                            contentDescription = activeStay.name,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
-                        )
-                    }
+                    TraveoAsyncImage(
+                        imageUrl = activeStay.imageUrl,
+                        contentDescription = activeStay.name,
+                        modifier = Modifier.fillMaxSize()
+                    )
 
                     Box(
                         modifier = Modifier
@@ -419,23 +407,12 @@ fun ResortDetailScreen(
                                     ) {
                                         if (!showShimmer) {
                                             val url = galleryUrls.getOrNull(index)
-                                            if (!url.isNullOrBlank()) {
-                                                AsyncImage(
-                                                    model = url,
-                                                    contentDescription = "Gallery image ${index + 1}",
-                                                    placeholder = painterResource(id = fallbackDrawables[index % fallbackDrawables.size]),
-                                                    error = painterResource(id = fallbackDrawables[index % fallbackDrawables.size]),
-                                                    modifier = Modifier.fillMaxSize(),
-                                                    contentScale = ContentScale.Crop
-                                                )
-                                            } else {
-                                                Image(
-                                                    painter = painterResource(id = fallbackDrawables[index % fallbackDrawables.size]),
-                                                    contentDescription = "Gallery image ${index + 1}",
-                                                    modifier = Modifier.fillMaxSize(),
-                                                    contentScale = ContentScale.Crop
-                                                )
-                                            }
+                                            TraveoAsyncImage(
+                                                imageUrl = url,
+                                                contentDescription = "Gallery image ${index + 1}",
+                                                shape = RoundedCornerShape(24.dp),
+                                                modifier = Modifier.fillMaxSize()
+                                            )
                                         }
                                     }
                                 }
@@ -665,23 +642,12 @@ private fun AllGalleryDialog(
                                 .clickable { onImageClick(index) }
                         ) {
                             val url = galleryUrls.getOrNull(index)
-                            if (!url.isNullOrBlank()) {
-                                AsyncImage(
-                                    model = url,
-                                    contentDescription = "Gallery photo ${index + 1}",
-                                    placeholder = painterResource(id = fallbackDrawables[index % fallbackDrawables.size]),
-                                    error = painterResource(id = fallbackDrawables[index % fallbackDrawables.size]),
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentScale = ContentScale.Crop
-                                )
-                            } else {
-                                Image(
-                                    painter = painterResource(id = fallbackDrawables[index % fallbackDrawables.size]),
-                                    contentDescription = "Gallery photo ${index + 1}",
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentScale = ContentScale.Crop
-                                )
-                            }
+                            TraveoAsyncImage(
+                                imageUrl = url,
+                                contentDescription = "Gallery photo ${index + 1}",
+                                shape = RoundedCornerShape(20.dp),
+                                modifier = Modifier.fillMaxSize()
+                            )
                         }
                     }
                 }
@@ -761,23 +727,12 @@ private fun ZoomableGalleryDialog(
                         }
 
                     val url = galleryUrls.getOrNull(page)
-                    if (!url.isNullOrBlank()) {
-                        AsyncImage(
-                            model = url,
-                            contentDescription = "Zoomable gallery image ${page + 1}",
-                            placeholder = painterResource(id = fallbackDrawables[page % fallbackDrawables.size]),
-                            error = painterResource(id = fallbackDrawables[page % fallbackDrawables.size]),
-                            modifier = imageModifier,
-                            contentScale = ContentScale.Fit
-                        )
-                    } else {
-                        Image(
-                            painter = painterResource(id = fallbackDrawables[page % fallbackDrawables.size]),
-                            contentDescription = "Zoomable gallery image ${page + 1}",
-                            modifier = imageModifier,
-                            contentScale = ContentScale.Fit
-                        )
-                    }
+                    TraveoAsyncImage(
+                        imageUrl = url,
+                        contentDescription = "Zoomable gallery image ${page + 1}",
+                        contentScale = ContentScale.Fit,
+                        modifier = imageModifier
+                    )
                 }
             }
 

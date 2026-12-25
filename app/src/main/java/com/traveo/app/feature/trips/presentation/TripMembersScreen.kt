@@ -112,19 +112,15 @@ fun TripMembersScreen(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     val displayMembers = remember(members) {
-        if (members.isEmpty()) {
-            SampleMembers
-        } else {
-            members.map { m ->
-                MemberItem(
-                    userId = m.userId,
-                    name = m.name,
-                    subtitle = m.subtitle,
-                    role = m.role.replaceFirstChar { it.uppercase() },
-                    avatarRes = if (m.isCurrentUser) R.drawable.img_profile_logo else null,
-                    initials = if (m.isCurrentUser) null else computeInitials(m.name)
-                )
-            }
+        members.map { m ->
+            MemberItem(
+                userId = m.userId,
+                name = m.name,
+                subtitle = m.subtitle,
+                role = m.role.replaceFirstChar { it.uppercase() },
+                avatarRes = if (m.isCurrentUser) R.drawable.img_profile_logo else null,
+                initials = if (m.isCurrentUser) null else computeInitials(m.name)
+            )
         }
     }
 
