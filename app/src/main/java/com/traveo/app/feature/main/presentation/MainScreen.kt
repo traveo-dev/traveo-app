@@ -19,6 +19,7 @@ import com.traveo.app.core.designsystem.component.floatingNavItem
 import com.traveo.app.core.designsystem.theme.TraveoTheme
 import com.traveo.app.feature.finance.presentation.FinanceScreen
 import com.traveo.app.feature.home.presentation.HomeScreen
+import com.traveo.app.feature.home.presentation.HomeUiState
 import com.traveo.app.feature.profile.domain.model.UserProfile
 import com.traveo.app.feature.profile.presentation.ProfileScreen
 import com.traveo.app.feature.trips.presentation.MyTripsScreen
@@ -36,12 +37,17 @@ fun MainScreen(
     onTabSelected: (Int) -> Unit = {},
     onSearchClick: () -> Unit = {},
     onNotificationClick: () -> Unit = {},
-    onResortClick: () -> Unit = {},
+    onResortClick: (String) -> Unit = {},
     onAddTripClick: () -> Unit = {},
     onTripDetailClick: () -> Unit = {},
     onProfileSearchClick: () -> Unit = {},
     onProfileUpgradeClick: () -> Unit = {},
     onProfileSettingClick: (String) -> Unit = {},
+    homeUiState: HomeUiState = HomeUiState(),
+    onHomeRefresh: (() -> Unit)? = null,
+    onHomeCategorySelected: (Int) -> Unit = {},
+    onHomeLocationSelected: (String) -> Unit = {},
+    onHomeFavoriteClick: (String) -> Unit = {},
     userProfile: UserProfile? = null,
     isProfileLoading: Boolean? = null,
     profileErrorMessage: String? = null,
@@ -56,6 +62,17 @@ fun MainScreen(
                     avatarUrl = userProfile?.avatarUrl,
                     isAvatarLoading = isProfileLoading == true,
                     unreadNotificationCount = unreadNotificationCount,
+                    categories = homeUiState.categories,
+                    selectedCategoryIndex = homeUiState.selectedCategoryIndex,
+                    locations = homeUiState.locations,
+                    selectedLocation = homeUiState.selectedLocation,
+                    stays = homeUiState.exploreStays,
+                    isLoading = homeUiState.isHomeLoading,
+                    errorMessage = homeUiState.homeErrorMessage,
+                    onRefresh = onHomeRefresh,
+                    onCategorySelected = onHomeCategorySelected,
+                    onLocationSelected = onHomeLocationSelected,
+                    onFavoriteClick = onHomeFavoriteClick,
                     onNotificationClick = onNotificationClick,
                     onSearchClick = onSearchClick,
                     onResortClick = onResortClick

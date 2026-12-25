@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.traveo.app.R
 import com.traveo.app.core.designsystem.shimmer.ShimmerDefaults
 import com.traveo.app.core.designsystem.shimmer.shimmer
@@ -64,12 +65,23 @@ fun CompactResortCard(
                 .shimmer(visible = isLoading, shape = RoundedCornerShape(24.dp))
         ) {
             if (!isLoading) {
-                Image(
-                    painter = painterResource(id = resort.imageRes),
-                    contentDescription = resort.name,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
+                if (!resort.imageUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = resort.imageUrl,
+                        contentDescription = resort.name,
+                        placeholder = painterResource(id = resort.imageRes ?: R.drawable.resort_the_mulia),
+                        error = painterResource(id = resort.imageRes ?: R.drawable.resort_the_mulia),
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Image(
+                        painter = painterResource(id = resort.imageRes ?: R.drawable.resort_the_mulia),
+                        contentDescription = resort.name,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                }
 
                 // Location badge
                 Box(
@@ -113,13 +125,14 @@ fun CompactResortCard(
                 }
 
                 // Image dots
+                val dotCount = resort.galleryCount.coerceIn(1, 5)
                 Row(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(bottom = 10.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    repeat(5) { index ->
+                    repeat(dotCount) { index ->
                         Box(
                             modifier = Modifier
                                 .size(4.dp)

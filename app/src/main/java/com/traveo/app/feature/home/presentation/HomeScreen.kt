@@ -1,6 +1,5 @@
 package com.traveo.app.feature.home.presentation
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -15,16 +14,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -41,35 +41,43 @@ import com.traveo.app.core.designsystem.component.CategoryChips
 import com.traveo.app.core.designsystem.component.DefaultSearchPlaceholders
 import com.traveo.app.core.designsystem.component.FeaturedResortCard
 import com.traveo.app.core.designsystem.component.ProfileAvatar
+import com.traveo.app.core.designsystem.component.ResortItem
 import com.traveo.app.core.designsystem.component.SampleResorts
 import com.traveo.app.core.designsystem.component.TraveoSearchBar
 import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
 import com.traveo.app.core.designsystem.theme.TraveoTheme
-
-data class CategoryItem(
-    val title: String,
-    @DrawableRes val iconRes: Int
-)
-
-val categoryList = listOf(
-    CategoryItem("Stays", R.drawable.ic_tab_stays),
-    CategoryItem("Flights", R.drawable.ic_tab_flights),
-    CategoryItem("Rentals", R.drawable.ic_tab_rentals),
-    CategoryItem("Tours", R.drawable.ic_tab_tours)
-)
+import com.traveo.app.feature.home.domain.model.StayCategory
+import com.traveo.app.feature.home.domain.model.StayLocation
+import com.traveo.app.feature.home.domain.model.StaySummary
 
 @Composable
 fun HomeScreen(
     avatarUrl: String? = null,
     isAvatarLoading: Boolean = false,
     unreadNotificationCount: Int = 0,
+    categories: List<StayCategory> = DefaultCategories,
+    selectedCategoryIndex: Int = 0,
+    locations: List<StayLocation> = emptyList(),
+    selectedLocation: String = "Bali",
+    stays: List<StaySummary> = emptyList(),
     isLoading: Boolean? = null,
+    errorMessage: String? = null,
     onRefresh: (() -> Unit)? = null,
+    onCategorySelected: (Int) -> Unit = {},
+    onLocationSelected: (String) -> Unit = {},
+    onFavoriteClick: (String) -> Unit = {},
     onNotificationClick: () -> Unit = {},
     onSearchClick: () -> Unit = {},
-    onResortClick: () -> Unit = {}
+    onResortClick: (String) -> Unit = {}
 ) {
-    var selectedCategoryIndex by remember { mutableIntStateOf(0) }
+    var showLocationSheet by remember { mutableStateOf(false) }
+
+    val chipItems = remember(categories) {
+        categories.map { it.toCategoryChipItem() }
+    }
+    val resortItems = remember(stays) {
+        stays.map { it.toResortItem() }
+    }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -156,7 +164,9 @@ fun HomeScreen(
                 // Search Bar Capsule
                 TraveoSearchBar(
                     modifier = Modifier.padding(top = 24.dp, start = 16.dp, end = 16.dp),
+                    location = if (selectedLocation.equals("All", ignoreCase = true)) "All" else selectedLocation,
                     placeholders = DefaultSearchPlaceholders,
+                    onLocationClick = { showLocationSheet = true },
                     onClick = onSearchClick
                 )
 
@@ -174,7 +184,7 @@ fun HomeScreen(
                             color = MaterialTheme.colorScheme.onBackground
                         )
                         Text(
-                            text = "nearby",
+                            text = if (selectedLocation.equals("All", ignoreCase = true)) "everywhere" else selectedLocation,
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal),
                             color = MaterialTheme.colorScheme.outline
                         )
@@ -182,33 +192,94 @@ fun HomeScreen(
 
                     CategoryChips(
                         selectedIndex = selectedCategoryIndex,
-                        onSelected = { selectedCategoryIndex = it },
-                        isLoading = refreshing
+                        onSelected = onCategorySelected,
+                        categories = chipItems,
+                        isLoading = false
                     )
                 }
 
                 // Featured Resort Cards
-                FeaturedResortCard(
-                    resort = SampleResorts[0],
-                    isLoading = refreshing,
-                    onClick = onResortClick,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 16.dp, start = 16.dp, end = 16.dp)
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                FeaturedResortCard(
-                    resort = SampleResorts[1],
-                    isLoading = refreshing,
-                    onClick = onResortClick,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 16.dp, start = 16.dp, end = 16.dp)
-                )
+                if (refreshing && resortItems.isEmpty()) {
+                    repeat(2) {
+                        FeaturedResortCard(
+                            resort = ResortItem.Placeholder,
+                            isLoading = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 16.dp, start = 16.dp, end = 16.dp)
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                    }
+                } else if (!errorMessage.isNullOrBlank() && resortItems.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 24.dp)
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .padding(24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = errorMessage,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.outline
+                            )
+                            if (onRefresh != null) {
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Text(
+                                    text = "Tap to retry",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.clickable(onClick = onRefresh)
+                                )
+                            }
+                        }
+                    }
+                } else if (resortItems.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 24.dp)
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .padding(24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "No results in this category for $selectedLocation yet.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.outline
+                        )
+                    }
+                } else {
+                    resortItems.forEachIndexed { index, resort ->
+                        FeaturedResortCard(
+                            resort = resort,
+                            isLoading = refreshing,
+                            onFavoriteClick = { onFavoriteClick(resort.id) },
+                            onClick = { onResortClick(resort.id) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 16.dp, start = 16.dp, end = 16.dp)
+                        )
+                        if (index < resortItems.lastIndex) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                        }
+                    }
+                }
             }
         }
+    }
+
+    if (showLocationSheet) {
+        LocationPickerSheet(
+            locations = locations,
+            selectedLocation = selectedLocation,
+            onSelectLocation = onLocationSelected,
+            onDismiss = { showLocationSheet = false }
+        )
     }
 }
 
@@ -216,7 +287,30 @@ fun HomeScreen(
 @Composable
 fun HomeScreenPreview() {
     TraveoTheme {
-        HomeScreen()
+        HomeScreen(
+            stays = SampleResorts.mapIndexed { i, r ->
+                StaySummary(
+                    id = "preview_$i",
+                    name = r.name,
+                    type = "Resort",
+                    category = "stays",
+                    city = r.city,
+                    country = r.country,
+                    address = r.address,
+                    phone = "+62361701888",
+                    pricePerNight = 420.0,
+                    rating = r.rating,
+                    bedrooms = 2,
+                    bathrooms = 2,
+                    maxGuests = 4,
+                    imageUrl = "",
+                    galleryUrls = emptyList(),
+                    features = r.features,
+                    isFavorite = i == 0,
+                    isTrending = true
+                )
+            }
+        )
     }
 }
 

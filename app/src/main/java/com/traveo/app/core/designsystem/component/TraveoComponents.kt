@@ -71,6 +71,7 @@ fun CategoryChips(
     selectedIndex: Int,
     onSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    categories: List<CategoryItem> = categoryList,
     isLoading: Boolean = false
 ) {
     LazyRow(
@@ -78,8 +79,8 @@ fun CategoryChips(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = PaddingValues(horizontal = 16.dp),
     ) {
-        items(categoryList.size) { index ->
-            val category = categoryList[index]
+        items(categories.size) { index ->
+            val category = categories[index]
             val isSelected = selectedIndex == index && !isLoading
             val contentColor = if (isSelected) Color.White else MaterialTheme.colorScheme.outline
 

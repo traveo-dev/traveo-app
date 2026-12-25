@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.traveo.app.R
 import com.traveo.app.core.designsystem.shimmer.ShimmerDefaults
 import com.traveo.app.core.designsystem.shimmer.shimmer
@@ -39,14 +40,18 @@ import com.traveo.app.core.designsystem.theme.TraveoTheme
 import java.util.Locale
 
 data class ResortItem(
-    @DrawableRes val imageRes: Int,
+    val id: String = "",
+    @DrawableRes val imageRes: Int? = null,
+    val imageUrl: String? = null,
     val city: String,
     val country: String,
     val name: String,
     val address: String,
     val rating: Float,
     val price: String,
-    val features: List<String> = emptyList()
+    val features: List<String> = emptyList(),
+    val isFavorite: Boolean = false,
+    val galleryCount: Int = 1
 ) {
     companion object {
         /** Representative proportions used when rendering loading placeholders. */
@@ -93,6 +98,7 @@ fun FeaturedResortCard(
     resort: ResortItem,
     modifier: Modifier = Modifier,
     isLoading: Boolean = false,
+    onFavoriteClick: (() -> Unit)? = null,
     onClick: () -> Unit = {}
 ) {
     Box(
@@ -111,12 +117,23 @@ fun FeaturedResortCard(
                     .shimmer(visible = isLoading, shape = RoundedCornerShape(32.dp))
             ) {
                 if (!isLoading) {
-                    Image(
-                        painter = painterResource(id = resort.imageRes),
-                        contentDescription = resort.name,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
+                    if (!resort.imageUrl.isNullOrBlank()) {
+                        AsyncImage(
+                            model = resort.imageUrl,
+                            contentDescription = resort.name,
+                            placeholder = painterResource(id = resort.imageRes ?: R.drawable.resort_the_mulia),
+                            error = painterResource(id = resort.imageRes ?: R.drawable.resort_the_mulia),
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else {
+                        Image(
+                            painter = painterResource(id = resort.imageRes ?: R.drawable.resort_the_mulia),
+                            contentDescription = resort.name,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
 
                     // Location Badge
                     Box(
@@ -152,13 +169,17 @@ fun FeaturedResortCard(
                             modifier = Modifier
                                 .size(40.dp)
                                 .clip(CircleShape)
-                                .background(Color.White),
+                                .background(Color.White)
+                                .then(
+                                    if (onFavoriteClick != null) Modifier.clickable(onClick = onFavoriteClick)
+                                    else Modifier
+                                ),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_heart),
                                 contentDescription = "Favorite",
-                                tint = Color(0xFFFF3E3E),
+                                tint = if (resort.isFavorite) Color(0xFFFF3E3E) else MaterialTheme.colorScheme.outline,
                                 modifier = Modifier.size(20.dp)
                             )
                         }

@@ -59,6 +59,8 @@ import com.traveo.app.feature.auth.presentation.login.LoginScreen
 import com.traveo.app.feature.auth.presentation.otp.OtpScreen
 import com.traveo.app.feature.auth.presentation.otp.OtpType
 import com.traveo.app.feature.auth.presentation.welcome.WelcomeScreen
+import com.traveo.app.feature.home.presentation.HomeUiEvent
+import com.traveo.app.feature.home.presentation.HomeViewModel
 import com.traveo.app.feature.home.presentation.ResortDetailScreen
 import com.traveo.app.feature.home.presentation.SearchScreen
 import com.traveo.app.feature.main.presentation.MainScreen
@@ -147,9 +149,11 @@ class MainActivity : ComponentActivity() {
 fun TraveoAppNavigation(
     authViewModel: AuthViewModel = hiltViewModel(),
     profileViewModel: ProfileViewModel = hiltViewModel(),
-    notificationsViewModel: NotificationsViewModel = hiltViewModel()
+    notificationsViewModel: NotificationsViewModel = hiltViewModel(),
+    homeViewModel: HomeViewModel = hiltViewModel()
 ) {
     var mainSelectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var selectedStayId by rememberSaveable { mutableStateOf("prop_kayumanis") }
     var hasResolvedInitialSession by rememberSaveable { mutableStateOf(false) }
     val screenStack = remember { mutableStateListOf(Screen.WELCOME) }
     val currentScreen = screenStack.last()
@@ -158,6 +162,7 @@ fun TraveoAppNavigation(
     val isLoggedIn by authViewModel.isLoggedIn.collectAsStateWithLifecycle()
     val profileUiState by profileViewModel.uiState.collectAsStateWithLifecycle()
     val notificationsUiState by notificationsViewModel.uiState.collectAsStateWithLifecycle()
+    val homeUiState by homeViewModel.uiState.collectAsStateWithLifecycle()
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -166,6 +171,7 @@ fun TraveoAppNavigation(
     fun syncNotificationsAndPermissions() {
         notificationsViewModel.syncFcmToken()
         notificationsViewModel.loadNotifications()
+        homeViewModel.loadHome()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val granted = ContextCompat.checkSelfPermission(
                 context,
@@ -222,6 +228,7 @@ fun TraveoAppNavigation(
                     mainSelectedTab = 0
                     profileViewModel.clearSessionState()
                     notificationsViewModel.clearSessionState()
+                    homeViewModel.clearSessionState()
                     screenStack.clear()
                     screenStack.add(Screen.WELCOME)
                 }
@@ -254,6 +261,23 @@ fun TraveoAppNavigation(
             when (event) {
                 is NotificationsUiEvent.ShowMessage -> {
                     Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(homeViewModel) {
+        homeViewModel.events.collect { event ->
+            when (event) {
+                is HomeUiEvent.ShowMessage -> {
+                    Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                }
+                is HomeUiEvent.BookingConfirmed -> {
+                    Toast.makeText(
+                        context,
+                        "${event.confirmation.message} (${event.confirmation.propertyName})",
+                        Toast.LENGTH_LONG
+                    ).show()
                 }
             }
         }
@@ -393,11 +417,19 @@ fun TraveoAppNavigation(
                     onTabSelected = { mainSelectedTab = it },
                     onSearchClick = { navigateTo(Screen.SEARCH) },
                     onNotificationClick = { navigateTo(Screen.NOTIFICATIONS) },
-                    onResortClick = { navigateTo(Screen.RESORT_DETAIL) },
+                    onResortClick = { stayId ->
+                        selectedStayId = stayId
+                        navigateTo(Screen.RESORT_DETAIL)
+                    },
                     onAddTripClick = { navigateTo(Screen.CREATE_TRIP_DATES) },
                     onTripDetailClick = { navigateTo(Screen.TRIP_DETAIL) },
                     onProfileSearchClick = { navigateTo(Screen.SEARCH_PROFILE) },
                     onProfileUpgradeClick = { navigateTo(Screen.UPGRADE_PRO) },
+                    homeUiState = homeUiState,
+                    onHomeRefresh = { homeViewModel.loadHome(forceRefresh = true) },
+                    onHomeCategorySelected = { index -> homeViewModel.selectCategory(index) },
+                    onHomeLocationSelected = { location -> homeViewModel.selectLocation(location) },
+                    onHomeFavoriteClick = { stayId -> homeViewModel.toggleFavorite(stayId) },
                     userProfile = profileUiState.profile,
                     isProfileLoading = profileUiState.isLoading,
                     profileErrorMessage = profileUiState.errorMessage,
@@ -440,19 +472,60 @@ fun TraveoAppNavigation(
                 )
             }
             Screen.SEARCH -> {
+                LaunchedEffect(Unit) {
+                    homeViewModel.loadSearchScreen()
+                }
                 SearchScreen(
+                    query = homeUiState.searchQuery,
+                    categories = homeUiState.categories,
+                    selectedCategoryIndex = homeUiState.searchCategoryIndex,
+                    locations = homeUiState.locations,
+                    selectedLocation = homeUiState.selectedLocation,
+                    recentSearches = homeUiState.recentSearches,
+                    searchResults = homeUiState.searchResults,
+                    trendingStays = homeUiState.trendingStays,
+                    isLoading = homeUiState.isSearchLoading,
+                    onRefresh = { homeViewModel.loadSearchScreen(forceRefresh = true) },
+                    onQueryChange = { homeViewModel.onSearchQueryChange(it) },
+                    onCategorySelected = { homeViewModel.selectSearchCategory(it) },
+                    onLocationSelected = { homeViewModel.selectLocation(it) },
+                    onClearRecentSearches = { homeViewModel.clearRecentSearches() },
+                    onRecentSearchClick = { item ->
+                        val propId = item.propertyId
+                        if (!propId.isNullOrBlank()) {
+                            selectedStayId = propId
+                            navigateTo(Screen.RESORT_DETAIL)
+                        } else {
+                            homeViewModel.onSearchQueryChange(item.title)
+                        }
+                    },
                     onBackClick = { popBack() },
-                    onResortClick = { navigateTo(Screen.RESORT_DETAIL) }
+                    onResortClick = { stay ->
+                        homeViewModel.recordRecentSearch(stay)
+                        selectedStayId = stay.id
+                        navigateTo(Screen.RESORT_DETAIL)
+                    }
                 )
             }
             Screen.RESORT_DETAIL -> {
+                LaunchedEffect(selectedStayId) {
+                    homeViewModel.loadStayDetail(selectedStayId)
+                }
                 ResortDetailScreen(
+                    stay = homeUiState.selectedStayDetail,
+                    isLoading = homeUiState.isDetailLoading,
+                    isBooking = homeUiState.isBooking,
+                    errorMessage = homeUiState.detailErrorMessage,
+                    onRefresh = { homeViewModel.loadStayDetail(selectedStayId, forceRefresh = true) },
                     onBackClick = { popBack() },
-                    onCallClick = {
-                        val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:+62361701888"))
+                    onFavoriteClick = { homeViewModel.toggleFavorite(selectedStayId) },
+                    onCallClick = { phone ->
+                        val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))
                         context.startActivity(intent)
                     },
-                    onBookClick = { }
+                    onBookConfirm = { checkIn, checkOut, guests ->
+                        homeViewModel.bookStay(selectedStayId, checkIn, checkOut, guests)
+                    }
                 )
             }
             Screen.SEARCH_PROFILE -> {
