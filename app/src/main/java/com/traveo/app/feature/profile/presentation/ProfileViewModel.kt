@@ -403,4 +403,187 @@ class ProfileViewModel @Inject constructor(
             }
         }
     }
+
+    fun loadPassengersDocs(forceRefresh: Boolean = false) {
+        val current = _uiState.value
+        if (current.isPassengersDocsLoading) return
+        if (!forceRefresh && current.passengersDocs != null) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isPassengersDocsLoading = true, errorMessage = null) }
+            when (val result = profileRepository.getPassengersDocs()) {
+                is AppResult.Success -> {
+                    _uiState.update {
+                        it.copy(passengersDocs = result.data, isPassengersDocsLoading = false)
+                    }
+                }
+                is AppResult.Error -> {
+                    _uiState.update {
+                        it.copy(isPassengersDocsLoading = false, errorMessage = result.message)
+                    }
+                }
+            }
+        }
+    }
+
+    fun addPassenger(fullName: String, passengerType: String, passportNumber: String?) {
+        if (_uiState.value.isSaving || fullName.isBlank()) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, errorMessage = null) }
+            when (val result = profileRepository.addPassenger(fullName, passengerType, passportNumber)) {
+                is AppResult.Success -> {
+                    _uiState.update { it.copy(passengersDocs = result.data, isSaving = false) }
+                    _events.send(ProfileUiEvent.ShowMessage("Passenger saved"))
+                }
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(isSaving = false, errorMessage = result.message) }
+                    _events.send(ProfileUiEvent.ShowMessage(result.message))
+                }
+            }
+        }
+    }
+
+    fun deletePassenger(id: String) {
+        if (_uiState.value.isSaving) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true) }
+            when (val result = profileRepository.deletePassenger(id)) {
+                is AppResult.Success -> {
+                    _uiState.update { it.copy(passengersDocs = result.data, isSaving = false) }
+                    _events.send(ProfileUiEvent.ShowMessage("Passenger removed"))
+                }
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(isSaving = false) }
+                    _events.send(ProfileUiEvent.ShowMessage(result.message))
+                }
+            }
+        }
+    }
+
+    fun addDocument(docType: String, holderName: String, documentNumber: String, expiryDate: String?) {
+        if (_uiState.value.isSaving || holderName.isBlank() || documentNumber.isBlank()) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, errorMessage = null) }
+            when (val result = profileRepository.addDocument(docType, holderName, documentNumber, expiryDate)) {
+                is AppResult.Success -> {
+                    _uiState.update { it.copy(passengersDocs = result.data, isSaving = false) }
+                    _events.send(ProfileUiEvent.ShowMessage("Document saved"))
+                }
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(isSaving = false, errorMessage = result.message) }
+                    _events.send(ProfileUiEvent.ShowMessage(result.message))
+                }
+            }
+        }
+    }
+
+    fun deleteDocument(id: String) {
+        if (_uiState.value.isSaving) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true) }
+            when (val result = profileRepository.deleteDocument(id)) {
+                is AppResult.Success -> {
+                    _uiState.update { it.copy(passengersDocs = result.data, isSaving = false) }
+                    _events.send(ProfileUiEvent.ShowMessage("Document removed"))
+                }
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(isSaving = false) }
+                    _events.send(ProfileUiEvent.ShowMessage(result.message))
+                }
+            }
+        }
+    }
+
+    fun loadTravelPreferences(forceRefresh: Boolean = false) {
+        val current = _uiState.value
+        if (current.isTravelPreferencesLoading) return
+        if (!forceRefresh && current.travelPreferences != null) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isTravelPreferencesLoading = true, errorMessage = null) }
+            when (val result = profileRepository.getTravelPreferences()) {
+                is AppResult.Success -> {
+                    _uiState.update {
+                        it.copy(travelPreferences = result.data, isTravelPreferencesLoading = false)
+                    }
+                }
+                is AppResult.Error -> {
+                    _uiState.update {
+                        it.copy(isTravelPreferencesLoading = false, errorMessage = result.message)
+                    }
+                }
+            }
+        }
+    }
+
+    fun updateTravelPreferences(
+        cabinClass: String? = null,
+        seatPreference: String? = null,
+        mealPreference: String? = null,
+        directFlightsOnly: Boolean? = null,
+        preferredAirlines: String? = null,
+        roomType: String? = null,
+        minimumRating: String? = null,
+        priceDropAlerts: Boolean? = null,
+        gateUpdates: Boolean? = null
+    ) {
+        val previous = _uiState.value.travelPreferences
+        if (previous != null) {
+            _uiState.update {
+                it.copy(
+                    travelPreferences = previous.copy(
+                        cabinClass = cabinClass ?: previous.cabinClass,
+                        seatPreference = seatPreference ?: previous.seatPreference,
+                        mealPreference = mealPreference ?: previous.mealPreference,
+                        directFlightsOnly = directFlightsOnly ?: previous.directFlightsOnly,
+                        preferredAirlines = preferredAirlines ?: previous.preferredAirlines,
+                        roomType = roomType ?: previous.roomType,
+                        minimumRating = minimumRating ?: previous.minimumRating,
+                        priceDropAlerts = priceDropAlerts ?: previous.priceDropAlerts,
+                        gateUpdates = gateUpdates ?: previous.gateUpdates
+                    )
+                )
+            }
+        }
+
+        viewModelScope.launch {
+            when (
+                val result = profileRepository.updateTravelPreferences(
+                    cabinClass = cabinClass,
+                    seatPreference = seatPreference,
+                    mealPreference = mealPreference,
+                    directFlightsOnly = directFlightsOnly,
+                    preferredAirlines = preferredAirlines,
+                    roomType = roomType,
+                    minimumRating = minimumRating,
+                    priceDropAlerts = priceDropAlerts,
+                    gateUpdates = gateUpdates
+                )
+            ) {
+                is AppResult.Success -> {
+                    _uiState.update { it.copy(travelPreferences = result.data) }
+                }
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(travelPreferences = previous) }
+                    _events.send(ProfileUiEvent.ShowMessage(result.message))
+                }
+            }
+        }
+    }
+
+    fun resetTravelPreferences() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true) }
+            when (val result = profileRepository.resetTravelPreferences()) {
+                is AppResult.Success -> {
+                    _uiState.update { it.copy(travelPreferences = result.data, isSaving = false) }
+                    _events.send(ProfileUiEvent.ShowMessage("Preferences reset to defaults"))
+                }
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(isSaving = false) }
+                    _events.send(ProfileUiEvent.ShowMessage(result.message))
+                }
+            }
+        }
+    }
 }

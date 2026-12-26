@@ -161,8 +161,52 @@ fun ProfileRouteContent(
                 }
             )
         }
-        TraveoDestination.PassengersDocs -> PassengersDocsScreen(onBackClick = onPopBack)
-        TraveoDestination.TravelPreferences -> TravelPreferencesScreen(onBackClick = onPopBack)
+        TraveoDestination.PassengersDocs -> {
+            LaunchedEffect(Unit) {
+                profileViewModel.loadPassengersDocs(forceRefresh = true)
+            }
+            PassengersDocsScreen(
+                passengers = profileUiState.passengersDocs?.passengers.orEmpty(),
+                documents = profileUiState.passengersDocs?.documents.orEmpty(),
+                isLoading = profileUiState.isPassengersDocsLoading,
+                isSaving = profileUiState.isSaving,
+                onRefresh = { profileViewModel.loadPassengersDocs(forceRefresh = true) },
+                onBackClick = onPopBack,
+                onAddPassenger = { name, type, passport ->
+                    profileViewModel.addPassenger(name, type, passport)
+                },
+                onDeletePassenger = { id -> profileViewModel.deletePassenger(id) },
+                onAddDocument = { docType, holderName, docNumber, expiry ->
+                    profileViewModel.addDocument(docType, holderName, docNumber, expiry)
+                },
+                onDeleteDocument = { id -> profileViewModel.deleteDocument(id) }
+            )
+        }
+        TraveoDestination.TravelPreferences -> {
+            LaunchedEffect(Unit) {
+                profileViewModel.loadTravelPreferences(forceRefresh = true)
+            }
+            TravelPreferencesScreen(
+                preferences = profileUiState.travelPreferences,
+                isLoading = profileUiState.isTravelPreferencesLoading,
+                onRefresh = { profileViewModel.loadTravelPreferences(forceRefresh = true) },
+                onBackClick = onPopBack,
+                onUpdatePreferences = { cabin, seat, meal, direct, airlines, room, rating, priceAlerts, gate ->
+                    profileViewModel.updateTravelPreferences(
+                        cabinClass = cabin,
+                        seatPreference = seat,
+                        mealPreference = meal,
+                        directFlightsOnly = direct,
+                        preferredAirlines = airlines,
+                        roomType = room,
+                        minimumRating = rating,
+                        priceDropAlerts = priceAlerts,
+                        gateUpdates = gate
+                    )
+                },
+                onResetClick = { profileViewModel.resetTravelPreferences() }
+            )
+        }
         TraveoDestination.PaymentMethods -> PaymentMethodsScreen(onBackClick = onPopBack)
         TraveoDestination.LanguageCurrency -> LanguageCurrencyScreen(onBackClick = onPopBack)
         TraveoDestination.HelpSupport -> {

@@ -4,8 +4,10 @@ import android.net.Uri
 import com.traveo.app.core.common.result.AppResult
 import com.traveo.app.feature.profile.domain.model.LinkedProvider
 import com.traveo.app.feature.profile.domain.model.LoginActivityItem
+import com.traveo.app.feature.profile.domain.model.PassengersDocsData
 import com.traveo.app.feature.profile.domain.model.PromoRedeemResult
 import com.traveo.app.feature.profile.domain.model.SubscriptionSummary
+import com.traveo.app.feature.profile.domain.model.TravelPreferencesModel
 import com.traveo.app.feature.profile.domain.model.TrustedDevice
 import com.traveo.app.feature.profile.domain.model.UserProfile
 import com.traveo.app.feature.profile.domain.model.UserSettings
@@ -40,4 +42,32 @@ interface ProfileRepository {
     suspend fun subscribeToPlan(plan: String): AppResult<SubscriptionSummary>
     suspend fun cancelSubscription(): AppResult<SubscriptionSummary>
     suspend fun redeemPromo(code: String): AppResult<PromoRedeemResult>
+    suspend fun getPassengersDocs(): AppResult<PassengersDocsData>
+    suspend fun addPassenger(
+        fullName: String,
+        passengerType: String,
+        passportNumber: String?,
+        isSelf: Boolean = false
+    ): AppResult<PassengersDocsData>
+    suspend fun deletePassenger(id: String): AppResult<PassengersDocsData>
+    suspend fun addDocument(
+        docType: String,
+        holderName: String,
+        documentNumber: String,
+        expiryDate: String?
+    ): AppResult<PassengersDocsData>
+    suspend fun deleteDocument(id: String): AppResult<PassengersDocsData>
+    suspend fun getTravelPreferences(): AppResult<TravelPreferencesModel>
+    suspend fun updateTravelPreferences(
+        cabinClass: String? = null,
+        seatPreference: String? = null,
+        mealPreference: String? = null,
+        directFlightsOnly: Boolean? = null,
+        preferredAirlines: String? = null,
+        roomType: String? = null,
+        minimumRating: String? = null,
+        priceDropAlerts: Boolean? = null,
+        gateUpdates: Boolean? = null
+    ): AppResult<TravelPreferencesModel>
+    suspend fun resetTravelPreferences(): AppResult<TravelPreferencesModel>
 }

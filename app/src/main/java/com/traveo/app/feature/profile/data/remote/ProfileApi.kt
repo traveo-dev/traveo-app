@@ -1,17 +1,22 @@
 package com.traveo.app.feature.profile.data.remote
 
 import com.traveo.app.feature.auth.data.remote.dto.MessageResponse
+import com.traveo.app.feature.profile.data.remote.dto.CreateDocumentRequestDto
+import com.traveo.app.feature.profile.data.remote.dto.CreatePassengerRequestDto
 import com.traveo.app.feature.profile.data.remote.dto.LinkGoogleRequest
 import com.traveo.app.feature.profile.data.remote.dto.LoginActivityResponse
+import com.traveo.app.feature.profile.data.remote.dto.PassengersDocsResponseDto
 import com.traveo.app.feature.profile.data.remote.dto.ProfileDto
 import com.traveo.app.feature.profile.data.remote.dto.ProvidersResponse
 import com.traveo.app.feature.profile.data.remote.dto.RedeemPromoRequestDto
 import com.traveo.app.feature.profile.data.remote.dto.RedeemPromoResponseDto
 import com.traveo.app.feature.profile.data.remote.dto.SubscribePlanRequestDto
 import com.traveo.app.feature.profile.data.remote.dto.SubscriptionResponseDto
+import com.traveo.app.feature.profile.data.remote.dto.TravelPreferencesDto
 import com.traveo.app.feature.profile.data.remote.dto.TrustedDevicesResponse
 import com.traveo.app.feature.profile.data.remote.dto.UpdateProfileRequest
 import com.traveo.app.feature.profile.data.remote.dto.UpdateSettingsRequest
+import com.traveo.app.feature.profile.data.remote.dto.UpdateTravelPreferencesRequestDto
 import com.traveo.app.feature.profile.data.remote.dto.UserSettingsDto
 import okhttp3.MultipartBody
 import retrofit2.http.Body
@@ -78,4 +83,28 @@ interface ProfileApi {
 
     @POST("profile/subscription/promo")
     suspend fun redeemPromo(@Body request: RedeemPromoRequestDto): RedeemPromoResponseDto
+
+    @GET("profile/passengers-docs")
+    suspend fun getPassengersDocs(): PassengersDocsResponseDto
+
+    @POST("profile/passengers")
+    suspend fun addPassenger(@Body request: CreatePassengerRequestDto): PassengersDocsResponseDto
+
+    @DELETE("profile/passengers/{id}")
+    suspend fun deletePassenger(@Path("id") id: String): PassengersDocsResponseDto
+
+    @POST("profile/documents")
+    suspend fun addDocument(@Body request: CreateDocumentRequestDto): PassengersDocsResponseDto
+
+    @DELETE("profile/documents/{id}")
+    suspend fun deleteDocument(@Path("id") id: String): PassengersDocsResponseDto
+
+    @GET("profile/travel-preferences")
+    suspend fun getTravelPreferences(): TravelPreferencesDto
+
+    @PATCH("profile/travel-preferences")
+    suspend fun updateTravelPreferences(@Body request: UpdateTravelPreferencesRequestDto): TravelPreferencesDto
+
+    @POST("profile/travel-preferences/reset")
+    suspend fun resetTravelPreferences(): TravelPreferencesDto
 }

@@ -9,16 +9,21 @@ import com.traveo.app.core.common.result.onSuccess
 import com.traveo.app.core.datastore.SessionManager
 import com.traveo.app.core.network.safeApiCall
 import com.traveo.app.feature.profile.data.remote.ProfileApi
+import com.traveo.app.feature.profile.data.remote.dto.CreateDocumentRequestDto
+import com.traveo.app.feature.profile.data.remote.dto.CreatePassengerRequestDto
 import com.traveo.app.feature.profile.data.remote.dto.LinkGoogleRequest
 import com.traveo.app.feature.profile.data.remote.dto.RedeemPromoRequestDto
 import com.traveo.app.feature.profile.data.remote.dto.SubscribePlanRequestDto
 import com.traveo.app.feature.profile.data.remote.dto.UpdateProfileRequest
 import com.traveo.app.feature.profile.data.remote.dto.UpdateSettingsRequest
+import com.traveo.app.feature.profile.data.remote.dto.UpdateTravelPreferencesRequestDto
 import com.traveo.app.feature.profile.data.remote.dto.toDomain
 import com.traveo.app.feature.profile.domain.model.LinkedProvider
 import com.traveo.app.feature.profile.domain.model.LoginActivityItem
+import com.traveo.app.feature.profile.domain.model.PassengersDocsData
 import com.traveo.app.feature.profile.domain.model.PromoRedeemResult
 import com.traveo.app.feature.profile.domain.model.SubscriptionSummary
+import com.traveo.app.feature.profile.domain.model.TravelPreferencesModel
 import com.traveo.app.feature.profile.domain.model.TrustedDevice
 import com.traveo.app.feature.profile.domain.model.UserProfile
 import com.traveo.app.feature.profile.domain.model.UserSettings
@@ -201,6 +206,105 @@ class ProfileRepositoryImpl @Inject constructor(
         withContext(ioDispatcher) {
             safeApiCall(json) {
                 profileApi.redeemPromo(RedeemPromoRequestDto(code)).toDomain()
+            }
+        }
+
+    override suspend fun getPassengersDocs(): AppResult<PassengersDocsData> =
+        withContext(ioDispatcher) {
+            safeApiCall(json) {
+                profileApi.getPassengersDocs().toDomain()
+            }
+        }
+
+    override suspend fun addPassenger(
+        fullName: String,
+        passengerType: String,
+        passportNumber: String?,
+        isSelf: Boolean
+    ): AppResult<PassengersDocsData> = withContext(ioDispatcher) {
+        safeApiCall(json) {
+            profileApi.addPassenger(
+                CreatePassengerRequestDto(
+                    fullName = fullName,
+                    passengerType = passengerType,
+                    isSelf = isSelf,
+                    passportNumber = passportNumber
+                )
+            ).toDomain()
+        }
+    }
+
+    override suspend fun deletePassenger(id: String): AppResult<PassengersDocsData> =
+        withContext(ioDispatcher) {
+            safeApiCall(json) {
+                profileApi.deletePassenger(id).toDomain()
+            }
+        }
+
+    override suspend fun addDocument(
+        docType: String,
+        holderName: String,
+        documentNumber: String,
+        expiryDate: String?
+    ): AppResult<PassengersDocsData> = withContext(ioDispatcher) {
+        safeApiCall(json) {
+            profileApi.addDocument(
+                CreateDocumentRequestDto(
+                    docType = docType,
+                    holderName = holderName,
+                    documentNumber = documentNumber,
+                    expiryDate = expiryDate
+                )
+            ).toDomain()
+        }
+    }
+
+    override suspend fun deleteDocument(id: String): AppResult<PassengersDocsData> =
+        withContext(ioDispatcher) {
+            safeApiCall(json) {
+                profileApi.deleteDocument(id).toDomain()
+            }
+        }
+
+    override suspend fun getTravelPreferences(): AppResult<TravelPreferencesModel> =
+        withContext(ioDispatcher) {
+            safeApiCall(json) {
+                profileApi.getTravelPreferences().toDomain()
+            }
+        }
+
+    override suspend fun updateTravelPreferences(
+        cabinClass: String?,
+        seatPreference: String?,
+        mealPreference: String?,
+        directFlightsOnly: Boolean?,
+        preferredAirlines: String?,
+        roomType: String?,
+        minimumRating: String?,
+        priceDropAlerts: Boolean?,
+        gateUpdates: Boolean?
+    ): AppResult<TravelPreferencesModel> = withContext(ioDispatcher) {
+        safeApiCall(json) {
+            profileApi.updateTravelPreferences(
+                UpdateTravelPreferencesRequestDto(
+                    cabinClass = cabinClass,
+                    seatPreference = seatPreference,
+                    mealPreference = mealPreference,
+                    directFlightsOnly = directFlightsOnly,
+                    preferredAirlines = preferredAirlines,
+                    roomType = roomType,
+                    minimumRating = minimumRating,
+                    priceDropAlerts = priceDropAlerts,
+                    gateUpdates = gateUpdates
+                )
+            ).toDomain()
+        }
+    }
+
+    override suspend fun resetTravelPreferences(): AppResult<TravelPreferencesModel> =
+        withContext(ioDispatcher) {
+            safeApiCall(json) {
+                profileApi.resetTravelPreferences().toDomain()
             }
         }
 
