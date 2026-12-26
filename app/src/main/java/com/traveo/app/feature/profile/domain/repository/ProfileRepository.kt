@@ -3,6 +3,7 @@ package com.traveo.app.feature.profile.domain.repository
 import android.net.Uri
 import com.traveo.app.core.common.result.AppResult
 import com.traveo.app.feature.profile.domain.model.LinkedProvider
+import com.traveo.app.feature.profile.domain.model.LocalePreferencesModel
 import com.traveo.app.feature.profile.domain.model.LoginActivityItem
 import com.traveo.app.feature.profile.domain.model.PassengersDocsData
 import com.traveo.app.feature.profile.domain.model.PaymentMethodsData
@@ -84,4 +85,12 @@ interface ProfileRepository {
         billingAddress: String? = null,
         saveCardsForCheckout: Boolean? = null
     ): AppResult<PaymentMethodsData>
+    suspend fun getLocalePreferences(): AppResult<LocalePreferencesModel>
+    suspend fun updateLocalePreferences(
+        language: String? = null,
+        currency: String? = null,
+        dateFormat: String? = null,
+        timeFormat: String? = null,
+        units: String? = null
+    ): AppResult<LocalePreferencesModel>
 }

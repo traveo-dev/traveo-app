@@ -16,11 +16,13 @@ import com.traveo.app.feature.profile.data.remote.dto.LinkGoogleRequest
 import com.traveo.app.feature.profile.data.remote.dto.RedeemPromoRequestDto
 import com.traveo.app.feature.profile.data.remote.dto.SubscribePlanRequestDto
 import com.traveo.app.feature.profile.data.remote.dto.UpdateBillingRequestDto
+import com.traveo.app.feature.profile.data.remote.dto.UpdateLocaleRequestDto
 import com.traveo.app.feature.profile.data.remote.dto.UpdateProfileRequest
 import com.traveo.app.feature.profile.data.remote.dto.UpdateSettingsRequest
 import com.traveo.app.feature.profile.data.remote.dto.UpdateTravelPreferencesRequestDto
 import com.traveo.app.feature.profile.data.remote.dto.toDomain
 import com.traveo.app.feature.profile.domain.model.LinkedProvider
+import com.traveo.app.feature.profile.domain.model.LocalePreferencesModel
 import com.traveo.app.feature.profile.domain.model.LoginActivityItem
 import com.traveo.app.feature.profile.domain.model.PassengersDocsData
 import com.traveo.app.feature.profile.domain.model.PaymentMethodsData
@@ -359,6 +361,33 @@ class ProfileRepositoryImpl @Inject constructor(
                 UpdateBillingRequestDto(
                     billingAddress = billingAddress,
                     saveCardsForCheckout = saveCardsForCheckout
+                )
+            ).toDomain()
+        }
+    }
+
+    override suspend fun getLocalePreferences(): AppResult<LocalePreferencesModel> =
+        withContext(ioDispatcher) {
+            safeApiCall(json) {
+                profileApi.getLocalePreferences().toDomain()
+            }
+        }
+
+    override suspend fun updateLocalePreferences(
+        language: String?,
+        currency: String?,
+        dateFormat: String?,
+        timeFormat: String?,
+        units: String?
+    ): AppResult<LocalePreferencesModel> = withContext(ioDispatcher) {
+        safeApiCall(json) {
+            profileApi.updateLocalePreferences(
+                UpdateLocaleRequestDto(
+                    language = language,
+                    currency = currency,
+                    dateFormat = dateFormat,
+                    timeFormat = timeFormat,
+                    units = units
                 )
             ).toDomain()
         }

@@ -1,6 +1,7 @@
 package com.traveo.app.feature.profile.presentation
 
 import com.traveo.app.feature.profile.domain.model.LinkedProvider
+import com.traveo.app.feature.profile.domain.model.LocalePreferencesModel
 import com.traveo.app.feature.profile.domain.model.LoginActivityItem
 import com.traveo.app.feature.profile.domain.model.PassengersDocsData
 import com.traveo.app.feature.profile.domain.model.PaymentMethodsData
@@ -20,6 +21,7 @@ data class ProfileUiState(
     val passengersDocs: PassengersDocsData? = null,
     val travelPreferences: TravelPreferencesModel? = null,
     val paymentMethods: PaymentMethodsData? = null,
+    val localePreferences: LocalePreferencesModel? = null,
     val isLoading: Boolean = false,
     val isSettingsLoading: Boolean = false,
     val isSecurityLoading: Boolean = false,
@@ -27,6 +29,7 @@ data class ProfileUiState(
     val isPassengersDocsLoading: Boolean = false,
     val isTravelPreferencesLoading: Boolean = false,
     val isPaymentMethodsLoading: Boolean = false,
+    val isLocaleLoading: Boolean = false,
     val isSaving: Boolean = false,
     val errorMessage: String? = null
 )

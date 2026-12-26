@@ -230,7 +230,26 @@ fun ProfileRouteContent(
                 }
             )
         }
-        TraveoDestination.LanguageCurrency -> LanguageCurrencyScreen(onBackClick = onPopBack)
+        TraveoDestination.LanguageCurrency -> {
+            LaunchedEffect(Unit) {
+                profileViewModel.loadLocalePreferences(forceRefresh = true)
+            }
+            LanguageCurrencyScreen(
+                preferences = profileUiState.localePreferences,
+                isLoading = profileUiState.isLocaleLoading,
+                onRefresh = { profileViewModel.loadLocalePreferences(forceRefresh = true) },
+                onBackClick = onPopBack,
+                onUpdateLocale = { language, currency, dateFormat, timeFormat, units ->
+                    profileViewModel.updateLocalePreferences(
+                        language = language,
+                        currency = currency,
+                        dateFormat = dateFormat,
+                        timeFormat = timeFormat,
+                        units = units
+                    )
+                }
+            )
+        }
         TraveoDestination.HelpSupport -> {
             HelpSupportScreen(
                 onBackClick = onPopBack,

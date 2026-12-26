@@ -694,4 +694,69 @@ class ProfileViewModel @Inject constructor(
             }
         }
     }
+
+    fun loadLocalePreferences(forceRefresh: Boolean = false) {
+        val current = _uiState.value
+        if (current.isLocaleLoading) return
+        if (!forceRefresh && current.localePreferences != null) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLocaleLoading = true, errorMessage = null) }
+            when (val result = profileRepository.getLocalePreferences()) {
+                is AppResult.Success -> {
+                    _uiState.update {
+                        it.copy(localePreferences = result.data, isLocaleLoading = false)
+                    }
+                }
+                is AppResult.Error -> {
+                    _uiState.update {
+                        it.copy(isLocaleLoading = false, errorMessage = result.message)
+                    }
+                }
+            }
+        }
+    }
+
+    fun updateLocalePreferences(
+        language: String? = null,
+        currency: String? = null,
+        dateFormat: String? = null,
+        timeFormat: String? = null,
+        units: String? = null
+    ) {
+        val previous = _uiState.value.localePreferences
+        if (previous != null) {
+            _uiState.update {
+                it.copy(
+                    localePreferences = previous.copy(
+                        language = language ?: previous.language,
+                        currency = currency ?: previous.currency,
+                        dateFormat = dateFormat ?: previous.dateFormat,
+                        timeFormat = timeFormat ?: previous.timeFormat,
+                        units = units ?: previous.units
+                    )
+                )
+            }
+        }
+
+        viewModelScope.launch {
+            when (
+                val result = profileRepository.updateLocalePreferences(
+                    language = language,
+                    currency = currency,
+                    dateFormat = dateFormat,
+                    timeFormat = timeFormat,
+                    units = units
+                )
+            ) {
+                is AppResult.Success -> {
+                    _uiState.update { it.copy(localePreferences = result.data) }
+                }
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(localePreferences = previous) }
+                    _events.send(ProfileUiEvent.ShowMessage(result.message))
+                }
+            }
+        }
+    }
 }
