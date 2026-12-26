@@ -1,6 +1,7 @@
 package com.traveo.app.core.navigation
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.widget.Toast
@@ -157,6 +158,14 @@ fun TraveoAppRoot(
                     homeViewModel.clearSessionState()
                     tripsViewModel.clearSessionState()
                     navigator.resetTo(TraveoDestination.Welcome)
+                }
+                is ProfileUiEvent.ExportReady -> {
+                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_SUBJECT, "Traveo Account Data Export")
+                        putExtra(Intent.EXTRA_TEXT, event.summaryJson)
+                    }
+                    context.startActivity(Intent.createChooser(sendIntent, "Export my data"))
                 }
                 is ProfileUiEvent.ShowMessage -> {
                     Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()

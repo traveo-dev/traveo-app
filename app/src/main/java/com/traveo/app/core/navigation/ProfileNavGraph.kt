@@ -251,12 +251,37 @@ fun ProfileRouteContent(
             )
         }
         TraveoDestination.HelpSupport -> {
+            LaunchedEffect(Unit) {
+                profileViewModel.loadSupportInfo(forceRefresh = true)
+            }
             HelpSupportScreen(
+                supportInfo = profileUiState.supportInfo,
+                isLoading = profileUiState.isSupportLoading,
+                isSaving = profileUiState.isSaving,
+                onRefresh = { profileViewModel.loadSupportInfo(forceRefresh = true) },
                 onBackClick = onPopBack,
+                onSubmitTicket = { subject, message, channel ->
+                    profileViewModel.submitSupportTicket(subject, message, channel)
+                },
                 onPrivacyPolicyClick = { navigator.navigateTo(TraveoDestination.PrivacyPolicy) }
             )
         }
-        TraveoDestination.PrivacyPolicy -> PrivacyPolicyScreen(onBackClick = onPopBack)
+        TraveoDestination.PrivacyPolicy -> {
+            LaunchedEffect(Unit) {
+                profileViewModel.loadPrivacySettings(forceRefresh = true)
+            }
+            PrivacyPolicyScreen(
+                privacySettings = profileUiState.privacySettings,
+                isLoading = profileUiState.isPrivacyLoading,
+                onRefresh = { profileViewModel.loadPrivacySettings(forceRefresh = true) },
+                onBackClick = onPopBack,
+                onUpdatePrivacy = { analytics, offers ->
+                    profileViewModel.updatePrivacySettings(analytics, offers)
+                },
+                onDownloadDataClick = { profileViewModel.exportUserData() },
+                onDeleteAccountClick = { profileViewModel.deleteAccount() }
+            )
+        }
         else -> Unit
     }
 }

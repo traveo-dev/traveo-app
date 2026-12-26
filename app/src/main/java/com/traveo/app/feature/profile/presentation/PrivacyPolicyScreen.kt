@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +28,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +48,7 @@ import com.traveo.app.core.designsystem.shimmer.ShimmerDefaults
 import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
 import com.traveo.app.core.designsystem.shimmer.shimmerPlaceholder
 import com.traveo.app.core.designsystem.theme.TraveoTheme
+import com.traveo.app.feature.profile.domain.model.PrivacySettingsModel
 
 private data class PolicySection(
     val title: String,
@@ -77,14 +80,16 @@ private val PolicySections = listOf(
 
 @Composable
 fun PrivacyPolicyScreen(
+    privacySettings: PrivacySettingsModel? = null,
     isLoading: Boolean? = null,
     onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
+    onUpdatePrivacy: (analyticsEnabled: Boolean?, personalisedOffersEnabled: Boolean?) -> Unit = { _, _ -> },
     onDownloadDataClick: () -> Unit = {},
     onDeleteAccountClick: () -> Unit = {}
 ) {
-    var analyticsEnabled by remember { mutableStateOf(true) }
-    var personalisedOffersEnabled by remember { mutableStateOf(false) }
+    val active = privacySettings ?: PrivacySettingsModel()
+    var showDeleteConfirm by remember { mutableStateOf(false) }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -134,13 +139,13 @@ fun PrivacyPolicyScreen(
                     .padding(20.dp)
             ) {
                 Text(
-                    text = "Version 4.2",
+                    text = "Version ${active.version}",
                     style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "Last updated 12 June 2026",
+                    text = "Last updated ${active.lastUpdated}",
                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -193,15 +198,15 @@ fun PrivacyPolicyScreen(
                 ToggleRow(
                     title = "Analytics",
                     subtitle = "Help us improve the app",
-                    checked = analyticsEnabled,
-                    onCheckedChange = { analyticsEnabled = it }
+                    checked = active.analyticsEnabled,
+                    onCheckedChange = { enabled -> onUpdatePrivacy(enabled, null) }
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.06f))
                 ToggleRow(
                     title = "Personalised offers",
                     subtitle = "Based on your trip history",
-                    checked = personalisedOffersEnabled,
-                    onCheckedChange = { personalisedOffersEnabled = it }
+                    checked = active.personalisedOffersEnabled,
+                    onCheckedChange = { enabled -> onUpdatePrivacy(null, enabled) }
                 )
             }
 
@@ -217,11 +222,34 @@ fun PrivacyPolicyScreen(
                 PillButton(
                     text = "Delete my account",
                     textColor = MaterialTheme.colorScheme.error,
-                    onClick = onDeleteAccountClick
+                    onClick = { showDeleteConfirm = true }
                 )
             }
         }
         }
+    }
+
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text("Delete account?") },
+            text = { Text("This will permanently anonymize your profile and sign you out.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteConfirm = false
+                        onDeleteAccountClick()
+                    }
+                ) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }
 

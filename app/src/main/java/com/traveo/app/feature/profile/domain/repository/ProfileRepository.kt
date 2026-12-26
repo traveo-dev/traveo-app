@@ -7,8 +7,10 @@ import com.traveo.app.feature.profile.domain.model.LocalePreferencesModel
 import com.traveo.app.feature.profile.domain.model.LoginActivityItem
 import com.traveo.app.feature.profile.domain.model.PassengersDocsData
 import com.traveo.app.feature.profile.domain.model.PaymentMethodsData
+import com.traveo.app.feature.profile.domain.model.PrivacySettingsModel
 import com.traveo.app.feature.profile.domain.model.PromoRedeemResult
 import com.traveo.app.feature.profile.domain.model.SubscriptionSummary
+import com.traveo.app.feature.profile.domain.model.SupportInfoModel
 import com.traveo.app.feature.profile.domain.model.TravelPreferencesModel
 import com.traveo.app.feature.profile.domain.model.TrustedDevice
 import com.traveo.app.feature.profile.domain.model.UserProfile
@@ -93,4 +95,12 @@ interface ProfileRepository {
         timeFormat: String? = null,
         units: String? = null
     ): AppResult<LocalePreferencesModel>
+    suspend fun getSupportInfo(): AppResult<SupportInfoModel>
+    suspend fun submitSupportTicket(subject: String, message: String, channel: String): AppResult<String>
+    suspend fun getPrivacySettings(): AppResult<PrivacySettingsModel>
+    suspend fun updatePrivacySettings(
+        analyticsEnabled: Boolean? = null,
+        personalisedOffersEnabled: Boolean? = null
+    ): AppResult<PrivacySettingsModel>
+    suspend fun exportUserData(): AppResult<String>
 }

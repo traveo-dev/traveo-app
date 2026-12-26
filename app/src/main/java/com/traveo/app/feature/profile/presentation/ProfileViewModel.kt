@@ -759,4 +759,97 @@ class ProfileViewModel @Inject constructor(
             }
         }
     }
+
+    fun loadSupportInfo(forceRefresh: Boolean = false) {
+        val current = _uiState.value
+        if (current.isSupportLoading) return
+        if (!forceRefresh && current.supportInfo != null) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSupportLoading = true, errorMessage = null) }
+            when (val result = profileRepository.getSupportInfo()) {
+                is AppResult.Success -> {
+                    _uiState.update { it.copy(supportInfo = result.data, isSupportLoading = false) }
+                }
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(isSupportLoading = false, errorMessage = result.message) }
+                }
+            }
+        }
+    }
+
+    fun submitSupportTicket(subject: String, message: String, channel: String) {
+        if (_uiState.value.isSaving || subject.isBlank() || message.isBlank()) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true) }
+            when (val result = profileRepository.submitSupportTicket(subject, message, channel)) {
+                is AppResult.Success -> {
+                    _uiState.update { it.copy(isSaving = false) }
+                    _events.send(ProfileUiEvent.ShowMessage(result.data))
+                }
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(isSaving = false) }
+                    _events.send(ProfileUiEvent.ShowMessage(result.message))
+                }
+            }
+        }
+    }
+
+    fun loadPrivacySettings(forceRefresh: Boolean = false) {
+        val current = _uiState.value
+        if (current.isPrivacyLoading) return
+        if (!forceRefresh && current.privacySettings != null) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isPrivacyLoading = true, errorMessage = null) }
+            when (val result = profileRepository.getPrivacySettings()) {
+                is AppResult.Success -> {
+                    _uiState.update { it.copy(privacySettings = result.data, isPrivacyLoading = false) }
+                }
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(isPrivacyLoading = false, errorMessage = result.message) }
+                }
+            }
+        }
+    }
+
+    fun updatePrivacySettings(analyticsEnabled: Boolean? = null, personalisedOffersEnabled: Boolean? = null) {
+        val previous = _uiState.value.privacySettings
+        if (previous != null) {
+            _uiState.update {
+                it.copy(
+                    privacySettings = previous.copy(
+                        analyticsEnabled = analyticsEnabled ?: previous.analyticsEnabled,
+                        personalisedOffersEnabled = personalisedOffersEnabled ?: previous.personalisedOffersEnabled
+                    )
+                )
+            }
+        }
+        viewModelScope.launch {
+            when (val result = profileRepository.updatePrivacySettings(analyticsEnabled, personalisedOffersEnabled)) {
+                is AppResult.Success -> _uiState.update { it.copy(privacySettings = result.data) }
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(privacySettings = previous) }
+                    _events.send(ProfileUiEvent.ShowMessage(result.message))
+                }
+            }
+        }
+    }
+
+    fun exportUserData() {
+        if (_uiState.value.isSaving) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true) }
+            when (val result = profileRepository.exportUserData()) {
+                is AppResult.Success -> {
+                    _uiState.update { it.copy(isSaving = false) }
+                    _events.send(ProfileUiEvent.ExportReady(result.data))
+                }
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(isSaving = false) }
+                    _events.send(ProfileUiEvent.ShowMessage(result.message))
+                }
+            }
+        }
+    }
 }

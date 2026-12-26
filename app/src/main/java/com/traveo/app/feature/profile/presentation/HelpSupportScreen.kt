@@ -1,5 +1,7 @@
 package com.traveo.app.feature.profile.presentation
 
+import android.content.Intent
+import android.net.Uri
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -21,11 +23,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +43,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -45,39 +52,38 @@ import androidx.compose.ui.unit.sp
 import com.traveo.app.R
 import com.traveo.app.core.designsystem.shimmer.ShimmerDefaults
 import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
-import com.traveo.app.core.designsystem.shimmer.shimmerPlaceholder
+import com.traveo.app.core.designsystem.shimmer.shimmer
 import com.traveo.app.core.designsystem.theme.TraveoTheme
+import com.traveo.app.feature.profile.domain.model.SupportFaqItem
+import com.traveo.app.feature.profile.domain.model.SupportInfoModel
 
-private data class FaqItem(
-    val question: String,
-    val answer: String
-)
-
-private val FaqItems = listOf(
-    FaqItem(
-        question = "How do I cancel a booking?",
-        answer = "Open the trip in My Trips, tap Manage booking and choose Cancel. Free cancellation is available within 24 hours of purchase on Pro, and on fares marked “Refundable”."
-    ),
-    // Placeholder answers for the two collapsed items; replace with real copy
-    FaqItem(
-        question = "When will my refund arrive?",
-        answer = "Refunds go back to your original payment method. Most arrive within 5–10 business days after the cancellation is confirmed."
-    ),
-    FaqItem(
-        question = "Can I change a passenger name?",
-        answer = "Small corrections can be made from Manage booking. For a different passenger, contact support so we can check the airline's rules."
-    )
-)
-
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HelpSupportScreen(
+    supportInfo: SupportInfoModel? = null,
     isLoading: Boolean? = null,
+    isSaving: Boolean = false,
     onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
+    onSubmitTicket: (subject: String, message: String, channel: String) -> Unit = { _, _, _ -> },
     onPrivacyPolicyClick: () -> Unit = {}
 ) {
+    val context = LocalContext.current
     var searchProblem by remember { mutableStateOf("") }
     var expandedFaqIndex by remember { mutableStateOf<Int?>(0) }
+    var ticketChannel by remember { mutableStateOf<String?>(null) }
+    var showAllFaqsSheet by remember { mutableStateOf(false) }
+
+    val allFaqs = supportInfo?.faqs.orEmpty()
+    val filteredFaqs = remember(allFaqs, searchProblem) {
+        val q = searchProblem.trim()
+        if (q.isEmpty()) allFaqs
+        else allFaqs.filter {
+            it.question.contains(q, ignoreCase = true) || it.answer.contains(q, ignoreCase = true)
+        }
+    }
+    val supportEmail = supportInfo?.supportEmail ?: "support@traveo.com"
+    val supportPhone = supportInfo?.supportPhone ?: "+18884021190"
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -87,7 +93,7 @@ fun HelpSupportScreen(
             isLoading = isLoading,
             onRefresh = onRefresh,
             modifier = Modifier.fillMaxSize()
-        ) { _ ->
+        ) { refreshing ->
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -96,160 +102,316 @@ fun HelpSupportScreen(
                     .navigationBarsPadding()
                     .padding(16.dp),
             ) {
-            // Header
-            Box(modifier = Modifier.fillMaxWidth()) {
-                CircleIconButton(
-                    iconRes = R.drawable.ic_arrow_back,
-                    contentDescription = "Back",
-                    onClick = onBackClick,
-                    modifier = Modifier.align(Alignment.CenterStart)
-                )
+                // Header
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    CircleIconButton(
+                        iconRes = R.drawable.ic_arrow_back,
+                        contentDescription = "Back",
+                        onClick = onBackClick,
+                        modifier = Modifier.align(Alignment.CenterStart)
+                    )
 
-                Text(
-                    text = "Help & Support",
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.W400
+                    Text(
+                        text = "Help & Support",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.W400
+                        ),
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(30.dp))
+
+                // Search field
+                BasicTextField(
+                    value = searchProblem,
+                    onValueChange = { searchProblem = it },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.surface),
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(
+                        color = MaterialTheme.colorScheme.onBackground
                     ),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.align(Alignment.Center)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(30.dp))
-
-            // Search field
-            BasicTextField(
-                value = searchProblem,
-                onValueChange = { searchProblem = it },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(MaterialTheme.colorScheme.surface),
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(
-                    color = MaterialTheme.colorScheme.onBackground
-                ),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                decorationBox = { innerTextField ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_search),
-                            contentDescription = "Search",
-                            tint = MaterialTheme.colorScheme.outline,
-                            modifier = Modifier.size(18.dp)
-                        )
-
-                        Spacer(modifier = Modifier.width(12.dp))
-
-                        Box(
-                            modifier = Modifier.weight(1f),
-                            contentAlignment = Alignment.CenterStart
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    decorationBox = { innerTextField ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            if (searchProblem.isEmpty()) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_search),
+                                contentDescription = "Search",
+                                tint = MaterialTheme.colorScheme.outline,
+                                modifier = Modifier.size(18.dp)
+                            )
+
+                            Spacer(modifier = Modifier.width(12.dp))
+
+                            Box(
+                                modifier = Modifier.weight(1f),
+                                contentAlignment = Alignment.CenterStart
+                            ) {
+                                if (searchProblem.isEmpty()) {
+                                    Text(
+                                        text = "Describe your problem",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.outline,
+                                        maxLines = 1
+                                    )
+                                }
+                                innerTextField()
+                            }
+                        }
+                    }
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // Contact cards
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    ContactCard(
+                        iconRes = R.drawable.ic_chat,
+                        title = "Live chat",
+                        subtitle = "Replies in ~2 min",
+                        highlighted = true,
+                        onClick = { ticketChannel = "chat" },
+                        modifier = Modifier.weight(1f)
+                    )
+                    ContactCard(
+                        iconRes = R.drawable.ic_email_outline,
+                        title = "Email us",
+                        subtitle = "Within 24 hours",
+                        highlighted = false,
+                        onClick = {
+                            val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$supportEmail")).apply {
+                                putExtra(Intent.EXTRA_SUBJECT, "Traveo Support Request")
+                            }
+                            context.startActivity(intent)
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // Popular questions
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    SectionLabel(text = "Popular questions")
+
+                    SettingsCard {
+                        if (filteredFaqs.isEmpty() && !refreshing) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(20.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
                                 Text(
-                                    text = "Describe your problem",
+                                    text = if (searchProblem.isNotBlank()) "No matching help articles"
+                                    else "No help articles loaded",
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.outline,
-                                    maxLines = 1
+                                    color = MaterialTheme.colorScheme.outline
                                 )
                             }
-                            innerTextField()
+                        } else {
+                            filteredFaqs.take(3).forEachIndexed { index, item ->
+                                FaqRow(
+                                    item = item,
+                                    expanded = expandedFaqIndex == index,
+                                    isLoading = refreshing,
+                                    onClick = {
+                                        expandedFaqIndex = if (expandedFaqIndex == index) null else index
+                                    }
+                                )
+                                RowDivider()
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { showAllFaqsSheet = true }
+                                .padding(horizontal = 18.dp, vertical = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "All help articles",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_chevron_right),
+                                contentDescription = "Open",
+                                tint = MaterialTheme.colorScheme.outline,
+                                modifier = Modifier.size(18.dp)
+                            )
                         }
                     }
                 }
-            )
 
-            Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(20.dp))
 
-            // Contact cards
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                ContactCard(
-                    iconRes = R.drawable.ic_chat,
-                    title = "Live chat",
-                    subtitle = "Replies in ~2 min",
-                    highlighted = true,
-                    modifier = Modifier.weight(1f)
-                )
-                ContactCard(
-                    iconRes = R.drawable.ic_email_outline,
-                    title = "Email us",
-                    subtitle = "Within 24 hours",
-                    highlighted = false,
-                    modifier = Modifier.weight(1f)
-                )
-            }
+                // More
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    SectionLabel(text = "More")
 
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Popular questions
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                SectionLabel(text = "Popular questions")
-
-                SettingsCard {
-                    FaqItems.forEachIndexed { index, item ->
-                        FaqRow(
-                            item = item,
-                            expanded = expandedFaqIndex == index,
+                    SettingsCard {
+                        MoreRow(
+                            title = "Report a problem with a trip",
+                            onClick = { ticketChannel = "trip_issue" }
+                        )
+                        RowDivider()
+                        MoreRow(
+                            title = "Call support · 24/7",
+                            value = supportPhone,
+                            showChevron = false,
                             onClick = {
-                                expandedFaqIndex = if (expandedFaqIndex == index) null else index
+                                val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$supportPhone"))
+                                context.startActivity(intent)
                             }
                         )
                         RowDivider()
-                    }
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { }
-                            .padding(horizontal = 18.dp, vertical = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "All help articles",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_chevron_right),
-                            contentDescription = "Open",
-                            tint = MaterialTheme.colorScheme.outline,
-                            modifier = Modifier.size(18.dp)
-                        )
+                        MoreRow(title = "Terms & Privacy", onClick = onPrivacyPolicyClick)
                     }
                 }
             }
+        }
+    }
 
-            Spacer(modifier = Modifier.height(20.dp))
+    // Support Ticket Sheet (Live Chat / Trip Issue)
+    ticketChannel?.let { channel ->
+        var subject by remember(channel) {
+            mutableStateOf(if (channel == "trip_issue") "Trip issue" else "")
+        }
+        var message by remember { mutableStateOf("") }
 
-            // More
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                SectionLabel(text = "More")
+        ModalBottomSheet(
+            onDismissRequest = { ticketChannel = null },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = if (channel == "trip_issue") "Report a trip problem" else "Start live support",
+                    style = MaterialTheme.typography.titleLarge
+                )
+                SupportInputField(
+                    value = subject,
+                    onValueChange = { subject = it },
+                    placeholder = "Subject"
+                )
+                SupportInputField(
+                    value = message,
+                    onValueChange = { message = it },
+                    placeholder = "Describe what happened...",
+                    singleLine = false,
+                    heightDp = 110
+                )
 
-                SettingsCard {
-                    MoreRow(title = "Report a problem with a trip")
-                    RowDivider()
-                    MoreRow(
-                        title = "Call support · 24/7",
-                        value = "+1 888 402 11 90",
-                        showChevron = false
-                    )
-                    RowDivider()
-                    MoreRow(title = "Terms & Privacy", onClick = onPrivacyPolicyClick)
+                val canSend = subject.isNotBlank() && message.isNotBlank()
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(
+                            if (canSend) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+                        )
+                        .clickable(enabled = canSend && !isSaving) {
+                            onSubmitTicket(subject.trim(), message.trim(), channel)
+                            ticketChannel = null
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (isSaving) {
+                        CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+                    } else {
+                        Text("Send request", style = MaterialTheme.typography.bodyLarge, color = Color.White)
+                    }
                 }
+                Spacer(modifier = Modifier.height(8.dp))
             }
         }
+    }
+
+    // All Help Articles Sheet
+    if (showAllFaqsSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showAllFaqsSheet = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp, vertical = 12.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text("All help articles", style = MaterialTheme.typography.titleLarge)
+                allFaqs.forEachIndexed { idx, item ->
+                    FaqRow(item = item, expanded = true, onClick = {})
+                    if (idx != allFaqs.lastIndex) RowDivider()
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+            }
         }
+    }
+}
+
+@Composable
+private fun SupportInputField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    singleLine: Boolean = true,
+    heightDp: Int = 52
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(heightDp.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart
+    ) {
+        if (value.isEmpty()) {
+            Text(
+                text = placeholder,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.outline
+            )
+        }
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = singleLine,
+            textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onBackground),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 
@@ -259,6 +421,7 @@ private fun ContactCard(
     title: String,
     subtitle: String,
     highlighted: Boolean,
+    onClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val primary = MaterialTheme.colorScheme.primary
@@ -272,7 +435,7 @@ private fun ContactCard(
         modifier = modifier
             .clip(RoundedCornerShape(24.dp))
             .then(backgroundModifier)
-            .clickable { }
+            .clickable(onClick = onClick)
             .padding(18.dp)
     ) {
         Icon(
@@ -287,8 +450,7 @@ private fun ContactCard(
         Text(
             text = title,
             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.W500, fontSize = 15.sp),
-            color = if (highlighted) Color.White else MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.shimmerPlaceholder(shape = ShimmerDefaults.TextShape)
+            color = if (highlighted) Color.White else MaterialTheme.colorScheme.onBackground
         )
 
         Spacer(modifier = Modifier.height(2.dp))
@@ -303,14 +465,15 @@ private fun ContactCard(
 
 @Composable
 private fun FaqRow(
-    item: FaqItem,
+    item: SupportFaqItem,
     expanded: Boolean,
+    isLoading: Boolean = false,
     onClick: () -> Unit
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(enabled = !isLoading, onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 16.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -318,7 +481,9 @@ private fun FaqRow(
                 text = item.question,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier
+                    .weight(1f)
+                    .shimmer(visible = isLoading, shape = ShimmerDefaults.TextShape)
             )
 
             Spacer(modifier = Modifier.width(10.dp))
@@ -341,7 +506,6 @@ private fun FaqRow(
     }
 }
 
-/** Thin "+" / "−" drawn with boxes so no extra drawables are needed. */
 @Composable
 private fun ExpandIcon(expanded: Boolean) {
     val color = MaterialTheme.colorScheme.outline
