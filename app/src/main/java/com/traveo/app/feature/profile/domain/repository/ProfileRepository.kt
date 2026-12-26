@@ -5,6 +5,7 @@ import com.traveo.app.core.common.result.AppResult
 import com.traveo.app.feature.profile.domain.model.LinkedProvider
 import com.traveo.app.feature.profile.domain.model.LoginActivityItem
 import com.traveo.app.feature.profile.domain.model.PassengersDocsData
+import com.traveo.app.feature.profile.domain.model.PaymentMethodsData
 import com.traveo.app.feature.profile.domain.model.PromoRedeemResult
 import com.traveo.app.feature.profile.domain.model.SubscriptionSummary
 import com.traveo.app.feature.profile.domain.model.TravelPreferencesModel
@@ -70,4 +71,17 @@ interface ProfileRepository {
         gateUpdates: Boolean? = null
     ): AppResult<TravelPreferencesModel>
     suspend fun resetTravelPreferences(): AppResult<TravelPreferencesModel>
+    suspend fun getPaymentMethods(): AppResult<PaymentMethodsData>
+    suspend fun addPaymentMethod(
+        provider: String,
+        lastFour: String? = null,
+        expiryDate: String? = null,
+        isDefault: Boolean = false
+    ): AppResult<PaymentMethodsData>
+    suspend fun setDefaultPaymentMethod(id: String): AppResult<PaymentMethodsData>
+    suspend fun deletePaymentMethod(id: String): AppResult<PaymentMethodsData>
+    suspend fun updateBillingSettings(
+        billingAddress: String? = null,
+        saveCardsForCheckout: Boolean? = null
+    ): AppResult<PaymentMethodsData>
 }

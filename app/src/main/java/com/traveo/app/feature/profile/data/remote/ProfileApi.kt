@@ -1,11 +1,13 @@
 package com.traveo.app.feature.profile.data.remote
 
 import com.traveo.app.feature.auth.data.remote.dto.MessageResponse
+import com.traveo.app.feature.profile.data.remote.dto.AddPaymentMethodRequestDto
 import com.traveo.app.feature.profile.data.remote.dto.CreateDocumentRequestDto
 import com.traveo.app.feature.profile.data.remote.dto.CreatePassengerRequestDto
 import com.traveo.app.feature.profile.data.remote.dto.LinkGoogleRequest
 import com.traveo.app.feature.profile.data.remote.dto.LoginActivityResponse
 import com.traveo.app.feature.profile.data.remote.dto.PassengersDocsResponseDto
+import com.traveo.app.feature.profile.data.remote.dto.PaymentMethodsResponseDto
 import com.traveo.app.feature.profile.data.remote.dto.ProfileDto
 import com.traveo.app.feature.profile.data.remote.dto.ProvidersResponse
 import com.traveo.app.feature.profile.data.remote.dto.RedeemPromoRequestDto
@@ -14,6 +16,7 @@ import com.traveo.app.feature.profile.data.remote.dto.SubscribePlanRequestDto
 import com.traveo.app.feature.profile.data.remote.dto.SubscriptionResponseDto
 import com.traveo.app.feature.profile.data.remote.dto.TravelPreferencesDto
 import com.traveo.app.feature.profile.data.remote.dto.TrustedDevicesResponse
+import com.traveo.app.feature.profile.data.remote.dto.UpdateBillingRequestDto
 import com.traveo.app.feature.profile.data.remote.dto.UpdateProfileRequest
 import com.traveo.app.feature.profile.data.remote.dto.UpdateSettingsRequest
 import com.traveo.app.feature.profile.data.remote.dto.UpdateTravelPreferencesRequestDto
@@ -107,4 +110,19 @@ interface ProfileApi {
 
     @POST("profile/travel-preferences/reset")
     suspend fun resetTravelPreferences(): TravelPreferencesDto
+
+    @GET("profile/payment-methods")
+    suspend fun getPaymentMethods(): PaymentMethodsResponseDto
+
+    @POST("profile/payment-methods")
+    suspend fun addPaymentMethod(@Body request: AddPaymentMethodRequestDto): PaymentMethodsResponseDto
+
+    @PATCH("profile/payment-methods/{id}/default")
+    suspend fun setDefaultPaymentMethod(@Path("id") id: String): PaymentMethodsResponseDto
+
+    @DELETE("profile/payment-methods/{id}")
+    suspend fun deletePaymentMethod(@Path("id") id: String): PaymentMethodsResponseDto
+
+    @PATCH("profile/payment-methods/billing")
+    suspend fun updateBillingSettings(@Body request: UpdateBillingRequestDto): PaymentMethodsResponseDto
 }

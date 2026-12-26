@@ -3,6 +3,7 @@ package com.traveo.app.feature.profile.presentation
 import com.traveo.app.feature.profile.domain.model.LinkedProvider
 import com.traveo.app.feature.profile.domain.model.LoginActivityItem
 import com.traveo.app.feature.profile.domain.model.PassengersDocsData
+import com.traveo.app.feature.profile.domain.model.PaymentMethodsData
 import com.traveo.app.feature.profile.domain.model.SubscriptionSummary
 import com.traveo.app.feature.profile.domain.model.TravelPreferencesModel
 import com.traveo.app.feature.profile.domain.model.TrustedDevice
@@ -18,12 +19,14 @@ data class ProfileUiState(
     val subscription: SubscriptionSummary? = null,
     val passengersDocs: PassengersDocsData? = null,
     val travelPreferences: TravelPreferencesModel? = null,
+    val paymentMethods: PaymentMethodsData? = null,
     val isLoading: Boolean = false,
     val isSettingsLoading: Boolean = false,
     val isSecurityLoading: Boolean = false,
     val isSubscriptionLoading: Boolean = false,
     val isPassengersDocsLoading: Boolean = false,
     val isTravelPreferencesLoading: Boolean = false,
+    val isPaymentMethodsLoading: Boolean = false,
     val isSaving: Boolean = false,
     val errorMessage: String? = null
 )

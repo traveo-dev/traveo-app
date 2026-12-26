@@ -207,7 +207,29 @@ fun ProfileRouteContent(
                 onResetClick = { profileViewModel.resetTravelPreferences() }
             )
         }
-        TraveoDestination.PaymentMethods -> PaymentMethodsScreen(onBackClick = onPopBack)
+        TraveoDestination.PaymentMethods -> {
+            LaunchedEffect(Unit) {
+                profileViewModel.loadPaymentMethods(forceRefresh = true)
+            }
+            PaymentMethodsScreen(
+                data = profileUiState.paymentMethods,
+                isLoading = profileUiState.isPaymentMethodsLoading,
+                isSaving = profileUiState.isSaving,
+                onRefresh = { profileViewModel.loadPaymentMethods(forceRefresh = true) },
+                onBackClick = onPopBack,
+                onAddCard = { provider, lastFour, expiryDate, isDefault ->
+                    profileViewModel.addPaymentCard(provider, lastFour, expiryDate, isDefault)
+                },
+                onSetDefaultCard = { id -> profileViewModel.setDefaultPaymentMethod(id) },
+                onDeleteCard = { id -> profileViewModel.deletePaymentMethod(id) },
+                onToggleWallet = { provider, connected, id ->
+                    profileViewModel.toggleWalletConnection(provider, connected, id)
+                },
+                onUpdateBilling = { billingAddress, saveCards ->
+                    profileViewModel.updateBillingSettings(billingAddress, saveCards)
+                }
+            )
+        }
         TraveoDestination.LanguageCurrency -> LanguageCurrencyScreen(onBackClick = onPopBack)
         TraveoDestination.HelpSupport -> {
             HelpSupportScreen(

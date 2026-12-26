@@ -586,4 +586,112 @@ class ProfileViewModel @Inject constructor(
             }
         }
     }
+
+    fun loadPaymentMethods(forceRefresh: Boolean = false) {
+        val current = _uiState.value
+        if (current.isPaymentMethodsLoading) return
+        if (!forceRefresh && current.paymentMethods != null) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isPaymentMethodsLoading = true, errorMessage = null) }
+            when (val result = profileRepository.getPaymentMethods()) {
+                is AppResult.Success -> {
+                    _uiState.update {
+                        it.copy(paymentMethods = result.data, isPaymentMethodsLoading = false)
+                    }
+                }
+                is AppResult.Error -> {
+                    _uiState.update {
+                        it.copy(isPaymentMethodsLoading = false, errorMessage = result.message)
+                    }
+                }
+            }
+        }
+    }
+
+    fun addPaymentCard(provider: String, lastFour: String, expiryDate: String, isDefault: Boolean) {
+        if (_uiState.value.isSaving || lastFour.length < 4) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true) }
+            when (
+                val result = profileRepository.addPaymentMethod(
+                    provider = provider,
+                    lastFour = lastFour,
+                    expiryDate = expiryDate.ifBlank { null },
+                    isDefault = isDefault
+                )
+            ) {
+                is AppResult.Success -> {
+                    _uiState.update { it.copy(paymentMethods = result.data, isSaving = false) }
+                    _events.send(ProfileUiEvent.ShowMessage("Card saved"))
+                }
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(isSaving = false) }
+                    _events.send(ProfileUiEvent.ShowMessage(result.message))
+                }
+            }
+        }
+    }
+
+    fun toggleWalletConnection(provider: String, currentlyConnected: Boolean, existingId: String?) {
+        if (_uiState.value.isSaving) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true) }
+            val result = if (currentlyConnected && !existingId.isNullOrBlank()) {
+                profileRepository.deletePaymentMethod(existingId)
+            } else {
+                profileRepository.addPaymentMethod(provider = provider)
+            }
+            when (result) {
+                is AppResult.Success -> {
+                    _uiState.update { it.copy(paymentMethods = result.data, isSaving = false) }
+                }
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(isSaving = false) }
+                    _events.send(ProfileUiEvent.ShowMessage(result.message))
+                }
+            }
+        }
+    }
+
+    fun setDefaultPaymentMethod(id: String) {
+        viewModelScope.launch {
+            when (val result = profileRepository.setDefaultPaymentMethod(id)) {
+                is AppResult.Success -> {
+                    _uiState.update { it.copy(paymentMethods = result.data) }
+                    _events.send(ProfileUiEvent.ShowMessage("Default card updated"))
+                }
+                is AppResult.Error -> {
+                    _events.send(ProfileUiEvent.ShowMessage(result.message))
+                }
+            }
+        }
+    }
+
+    fun deletePaymentMethod(id: String) {
+        viewModelScope.launch {
+            when (val result = profileRepository.deletePaymentMethod(id)) {
+                is AppResult.Success -> {
+                    _uiState.update { it.copy(paymentMethods = result.data) }
+                    _events.send(ProfileUiEvent.ShowMessage("Card removed"))
+                }
+                is AppResult.Error -> {
+                    _events.send(ProfileUiEvent.ShowMessage(result.message))
+                }
+            }
+        }
+    }
+
+    fun updateBillingSettings(billingAddress: String? = null, saveCardsForCheckout: Boolean? = null) {
+        viewModelScope.launch {
+            when (val result = profileRepository.updateBillingSettings(billingAddress, saveCardsForCheckout)) {
+                is AppResult.Success -> {
+                    _uiState.update { it.copy(paymentMethods = result.data) }
+                }
+                is AppResult.Error -> {
+                    _events.send(ProfileUiEvent.ShowMessage(result.message))
+                }
+            }
+        }
+    }
 }

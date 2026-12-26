@@ -9,11 +9,13 @@ import com.traveo.app.core.common.result.onSuccess
 import com.traveo.app.core.datastore.SessionManager
 import com.traveo.app.core.network.safeApiCall
 import com.traveo.app.feature.profile.data.remote.ProfileApi
+import com.traveo.app.feature.profile.data.remote.dto.AddPaymentMethodRequestDto
 import com.traveo.app.feature.profile.data.remote.dto.CreateDocumentRequestDto
 import com.traveo.app.feature.profile.data.remote.dto.CreatePassengerRequestDto
 import com.traveo.app.feature.profile.data.remote.dto.LinkGoogleRequest
 import com.traveo.app.feature.profile.data.remote.dto.RedeemPromoRequestDto
 import com.traveo.app.feature.profile.data.remote.dto.SubscribePlanRequestDto
+import com.traveo.app.feature.profile.data.remote.dto.UpdateBillingRequestDto
 import com.traveo.app.feature.profile.data.remote.dto.UpdateProfileRequest
 import com.traveo.app.feature.profile.data.remote.dto.UpdateSettingsRequest
 import com.traveo.app.feature.profile.data.remote.dto.UpdateTravelPreferencesRequestDto
@@ -21,6 +23,7 @@ import com.traveo.app.feature.profile.data.remote.dto.toDomain
 import com.traveo.app.feature.profile.domain.model.LinkedProvider
 import com.traveo.app.feature.profile.domain.model.LoginActivityItem
 import com.traveo.app.feature.profile.domain.model.PassengersDocsData
+import com.traveo.app.feature.profile.domain.model.PaymentMethodsData
 import com.traveo.app.feature.profile.domain.model.PromoRedeemResult
 import com.traveo.app.feature.profile.domain.model.SubscriptionSummary
 import com.traveo.app.feature.profile.domain.model.TravelPreferencesModel
@@ -307,6 +310,59 @@ class ProfileRepositoryImpl @Inject constructor(
                 profileApi.resetTravelPreferences().toDomain()
             }
         }
+
+    override suspend fun getPaymentMethods(): AppResult<PaymentMethodsData> =
+        withContext(ioDispatcher) {
+            safeApiCall(json) {
+                profileApi.getPaymentMethods().toDomain()
+            }
+        }
+
+    override suspend fun addPaymentMethod(
+        provider: String,
+        lastFour: String?,
+        expiryDate: String?,
+        isDefault: Boolean
+    ): AppResult<PaymentMethodsData> = withContext(ioDispatcher) {
+        safeApiCall(json) {
+            profileApi.addPaymentMethod(
+                AddPaymentMethodRequestDto(
+                    provider = provider,
+                    lastFour = lastFour,
+                    expiryDate = expiryDate,
+                    isDefault = isDefault
+                )
+            ).toDomain()
+        }
+    }
+
+    override suspend fun setDefaultPaymentMethod(id: String): AppResult<PaymentMethodsData> =
+        withContext(ioDispatcher) {
+            safeApiCall(json) {
+                profileApi.setDefaultPaymentMethod(id).toDomain()
+            }
+        }
+
+    override suspend fun deletePaymentMethod(id: String): AppResult<PaymentMethodsData> =
+        withContext(ioDispatcher) {
+            safeApiCall(json) {
+                profileApi.deletePaymentMethod(id).toDomain()
+            }
+        }
+
+    override suspend fun updateBillingSettings(
+        billingAddress: String?,
+        saveCardsForCheckout: Boolean?
+    ): AppResult<PaymentMethodsData> = withContext(ioDispatcher) {
+        safeApiCall(json) {
+            profileApi.updateBillingSettings(
+                UpdateBillingRequestDto(
+                    billingAddress = billingAddress,
+                    saveCardsForCheckout = saveCardsForCheckout
+                )
+            ).toDomain()
+        }
+    }
 
     private suspend fun syncSessionDisplay(profile: UserProfile) {
         val current = sessionManager.sessionFlow.first() ?: return
