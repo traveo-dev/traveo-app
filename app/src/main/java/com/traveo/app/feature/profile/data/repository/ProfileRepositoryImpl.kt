@@ -130,53 +130,6 @@ class ProfileRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun getSupportInfo(): AppResult<SupportInfoModel> =
-        withContext(ioDispatcher) {
-            safeApiCall(json) {
-                profileApi.getSupportInfo().toDomain()
-            }
-        }
-
-    override suspend fun submitSupportTicket(
-        subject: String,
-        message: String,
-        channel: String
-    ): AppResult<String> = withContext(ioDispatcher) {
-        safeApiCall(json) {
-            profileApi.submitSupportTicket(
-                CreateSupportTicketRequestDto(subject = subject, message = message, channel = channel)
-            ).message
-        }
-    }
-
-    override suspend fun getPrivacySettings(): AppResult<PrivacySettingsModel> =
-        withContext(ioDispatcher) {
-            safeApiCall(json) {
-                profileApi.getPrivacySettings().toDomain()
-            }
-        }
-
-    override suspend fun updatePrivacySettings(
-        analyticsEnabled: Boolean?,
-        personalisedOffersEnabled: Boolean?
-    ): AppResult<PrivacySettingsModel> = withContext(ioDispatcher) {
-        safeApiCall(json) {
-            profileApi.updatePrivacySettings(
-                UpdatePrivacyRequestDto(
-                    analyticsEnabled = analyticsEnabled,
-                    personalisedOffersEnabled = personalisedOffersEnabled
-                )
-            ).toDomain()
-        }
-    }
-
-    override suspend fun exportUserData(): AppResult<String> =
-        withContext(ioDispatcher) {
-            safeApiCall(json) {
-                profileApi.exportUserData().summary
-            }
-        }
-
     override suspend fun getProviders(): AppResult<List<LinkedProvider>> = withContext(ioDispatcher) {
         safeApiCall(json) {
             profileApi.getProviders().providers.map { it.toDomain() }
@@ -290,53 +243,6 @@ class ProfileRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun getSupportInfo(): AppResult<SupportInfoModel> =
-        withContext(ioDispatcher) {
-            safeApiCall(json) {
-                profileApi.getSupportInfo().toDomain()
-            }
-        }
-
-    override suspend fun submitSupportTicket(
-        subject: String,
-        message: String,
-        channel: String
-    ): AppResult<String> = withContext(ioDispatcher) {
-        safeApiCall(json) {
-            profileApi.submitSupportTicket(
-                CreateSupportTicketRequestDto(subject = subject, message = message, channel = channel)
-            ).message
-        }
-    }
-
-    override suspend fun getPrivacySettings(): AppResult<PrivacySettingsModel> =
-        withContext(ioDispatcher) {
-            safeApiCall(json) {
-                profileApi.getPrivacySettings().toDomain()
-            }
-        }
-
-    override suspend fun updatePrivacySettings(
-        analyticsEnabled: Boolean?,
-        personalisedOffersEnabled: Boolean?
-    ): AppResult<PrivacySettingsModel> = withContext(ioDispatcher) {
-        safeApiCall(json) {
-            profileApi.updatePrivacySettings(
-                UpdatePrivacyRequestDto(
-                    analyticsEnabled = analyticsEnabled,
-                    personalisedOffersEnabled = personalisedOffersEnabled
-                )
-            ).toDomain()
-        }
-    }
-
-    override suspend fun exportUserData(): AppResult<String> =
-        withContext(ioDispatcher) {
-            safeApiCall(json) {
-                profileApi.exportUserData().summary
-            }
-        }
-
     override suspend fun deletePassenger(id: String): AppResult<PassengersDocsData> =
         withContext(ioDispatcher) {
             safeApiCall(json) {
@@ -361,53 +267,6 @@ class ProfileRepositoryImpl @Inject constructor(
             ).toDomain()
         }
     }
-
-    override suspend fun getSupportInfo(): AppResult<SupportInfoModel> =
-        withContext(ioDispatcher) {
-            safeApiCall(json) {
-                profileApi.getSupportInfo().toDomain()
-            }
-        }
-
-    override suspend fun submitSupportTicket(
-        subject: String,
-        message: String,
-        channel: String
-    ): AppResult<String> = withContext(ioDispatcher) {
-        safeApiCall(json) {
-            profileApi.submitSupportTicket(
-                CreateSupportTicketRequestDto(subject = subject, message = message, channel = channel)
-            ).message
-        }
-    }
-
-    override suspend fun getPrivacySettings(): AppResult<PrivacySettingsModel> =
-        withContext(ioDispatcher) {
-            safeApiCall(json) {
-                profileApi.getPrivacySettings().toDomain()
-            }
-        }
-
-    override suspend fun updatePrivacySettings(
-        analyticsEnabled: Boolean?,
-        personalisedOffersEnabled: Boolean?
-    ): AppResult<PrivacySettingsModel> = withContext(ioDispatcher) {
-        safeApiCall(json) {
-            profileApi.updatePrivacySettings(
-                UpdatePrivacyRequestDto(
-                    analyticsEnabled = analyticsEnabled,
-                    personalisedOffersEnabled = personalisedOffersEnabled
-                )
-            ).toDomain()
-        }
-    }
-
-    override suspend fun exportUserData(): AppResult<String> =
-        withContext(ioDispatcher) {
-            safeApiCall(json) {
-                profileApi.exportUserData().summary
-            }
-        }
 
     override suspend fun deleteDocument(id: String): AppResult<PassengersDocsData> =
         withContext(ioDispatcher) {
@@ -451,53 +310,6 @@ class ProfileRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun getSupportInfo(): AppResult<SupportInfoModel> =
-        withContext(ioDispatcher) {
-            safeApiCall(json) {
-                profileApi.getSupportInfo().toDomain()
-            }
-        }
-
-    override suspend fun submitSupportTicket(
-        subject: String,
-        message: String,
-        channel: String
-    ): AppResult<String> = withContext(ioDispatcher) {
-        safeApiCall(json) {
-            profileApi.submitSupportTicket(
-                CreateSupportTicketRequestDto(subject = subject, message = message, channel = channel)
-            ).message
-        }
-    }
-
-    override suspend fun getPrivacySettings(): AppResult<PrivacySettingsModel> =
-        withContext(ioDispatcher) {
-            safeApiCall(json) {
-                profileApi.getPrivacySettings().toDomain()
-            }
-        }
-
-    override suspend fun updatePrivacySettings(
-        analyticsEnabled: Boolean?,
-        personalisedOffersEnabled: Boolean?
-    ): AppResult<PrivacySettingsModel> = withContext(ioDispatcher) {
-        safeApiCall(json) {
-            profileApi.updatePrivacySettings(
-                UpdatePrivacyRequestDto(
-                    analyticsEnabled = analyticsEnabled,
-                    personalisedOffersEnabled = personalisedOffersEnabled
-                )
-            ).toDomain()
-        }
-    }
-
-    override suspend fun exportUserData(): AppResult<String> =
-        withContext(ioDispatcher) {
-            safeApiCall(json) {
-                profileApi.exportUserData().summary
-            }
-        }
-
     override suspend fun resetTravelPreferences(): AppResult<TravelPreferencesModel> =
         withContext(ioDispatcher) {
             safeApiCall(json) {
@@ -530,53 +342,6 @@ class ProfileRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun getSupportInfo(): AppResult<SupportInfoModel> =
-        withContext(ioDispatcher) {
-            safeApiCall(json) {
-                profileApi.getSupportInfo().toDomain()
-            }
-        }
-
-    override suspend fun submitSupportTicket(
-        subject: String,
-        message: String,
-        channel: String
-    ): AppResult<String> = withContext(ioDispatcher) {
-        safeApiCall(json) {
-            profileApi.submitSupportTicket(
-                CreateSupportTicketRequestDto(subject = subject, message = message, channel = channel)
-            ).message
-        }
-    }
-
-    override suspend fun getPrivacySettings(): AppResult<PrivacySettingsModel> =
-        withContext(ioDispatcher) {
-            safeApiCall(json) {
-                profileApi.getPrivacySettings().toDomain()
-            }
-        }
-
-    override suspend fun updatePrivacySettings(
-        analyticsEnabled: Boolean?,
-        personalisedOffersEnabled: Boolean?
-    ): AppResult<PrivacySettingsModel> = withContext(ioDispatcher) {
-        safeApiCall(json) {
-            profileApi.updatePrivacySettings(
-                UpdatePrivacyRequestDto(
-                    analyticsEnabled = analyticsEnabled,
-                    personalisedOffersEnabled = personalisedOffersEnabled
-                )
-            ).toDomain()
-        }
-    }
-
-    override suspend fun exportUserData(): AppResult<String> =
-        withContext(ioDispatcher) {
-            safeApiCall(json) {
-                profileApi.exportUserData().summary
-            }
-        }
-
     override suspend fun setDefaultPaymentMethod(id: String): AppResult<PaymentMethodsData> =
         withContext(ioDispatcher) {
             safeApiCall(json) {
@@ -604,53 +369,6 @@ class ProfileRepositoryImpl @Inject constructor(
             ).toDomain()
         }
     }
-
-    override suspend fun getSupportInfo(): AppResult<SupportInfoModel> =
-        withContext(ioDispatcher) {
-            safeApiCall(json) {
-                profileApi.getSupportInfo().toDomain()
-            }
-        }
-
-    override suspend fun submitSupportTicket(
-        subject: String,
-        message: String,
-        channel: String
-    ): AppResult<String> = withContext(ioDispatcher) {
-        safeApiCall(json) {
-            profileApi.submitSupportTicket(
-                CreateSupportTicketRequestDto(subject = subject, message = message, channel = channel)
-            ).message
-        }
-    }
-
-    override suspend fun getPrivacySettings(): AppResult<PrivacySettingsModel> =
-        withContext(ioDispatcher) {
-            safeApiCall(json) {
-                profileApi.getPrivacySettings().toDomain()
-            }
-        }
-
-    override suspend fun updatePrivacySettings(
-        analyticsEnabled: Boolean?,
-        personalisedOffersEnabled: Boolean?
-    ): AppResult<PrivacySettingsModel> = withContext(ioDispatcher) {
-        safeApiCall(json) {
-            profileApi.updatePrivacySettings(
-                UpdatePrivacyRequestDto(
-                    analyticsEnabled = analyticsEnabled,
-                    personalisedOffersEnabled = personalisedOffersEnabled
-                )
-            ).toDomain()
-        }
-    }
-
-    override suspend fun exportUserData(): AppResult<String> =
-        withContext(ioDispatcher) {
-            safeApiCall(json) {
-                profileApi.exportUserData().summary
-            }
-        }
 
     override suspend fun getLocalePreferences(): AppResult<LocalePreferencesModel> =
         withContext(ioDispatcher) {
