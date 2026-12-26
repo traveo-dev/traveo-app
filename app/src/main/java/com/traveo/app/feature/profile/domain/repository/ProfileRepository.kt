@@ -4,6 +4,8 @@ import android.net.Uri
 import com.traveo.app.core.common.result.AppResult
 import com.traveo.app.feature.profile.domain.model.LinkedProvider
 import com.traveo.app.feature.profile.domain.model.LoginActivityItem
+import com.traveo.app.feature.profile.domain.model.PromoRedeemResult
+import com.traveo.app.feature.profile.domain.model.SubscriptionSummary
 import com.traveo.app.feature.profile.domain.model.TrustedDevice
 import com.traveo.app.feature.profile.domain.model.UserProfile
 import com.traveo.app.feature.profile.domain.model.UserSettings
@@ -34,4 +36,8 @@ interface ProfileRepository {
     suspend fun getTrustedDevices(): AppResult<List<TrustedDevice>>
     suspend fun revokeTrustedDevice(id: String): AppResult<List<TrustedDevice>>
     suspend fun deleteAccount(): AppResult<Unit>
+    suspend fun getSubscription(): AppResult<SubscriptionSummary>
+    suspend fun subscribeToPlan(plan: String): AppResult<SubscriptionSummary>
+    suspend fun cancelSubscription(): AppResult<SubscriptionSummary>
+    suspend fun redeemPromo(code: String): AppResult<PromoRedeemResult>
 }

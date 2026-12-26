@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +50,7 @@ import com.traveo.app.core.designsystem.shimmer.shimmerPlaceholder
 import com.traveo.app.core.designsystem.theme.TraveoTheme
 
 private data class PlanOption(
+    val slug: String,
     val title: String,
     val price: String,
     val caption: String,
@@ -57,12 +59,14 @@ private data class PlanOption(
 
 private val Plans = listOf(
     PlanOption(
+        slug = "pro_yearly",
         title = "Yearly",
         price = "$79.99",
         caption = "$6.66 / month · save 33%",
         footnote = "Then $79.99 per year. Cancel anytime in Plan & Subscription."
     ),
     PlanOption(
+        slug = "pro_monthly",
         title = "Monthly",
         price = "$9.99",
         caption = "Billed every month",
@@ -80,9 +84,10 @@ private val Benefits = listOf(
 @Composable
 fun UpgradeProScreen(
     isLoading: Boolean? = null,
+    isSaving: Boolean = false,
     onRefresh: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
-    onStartTrialClick: () -> Unit = {}
+    onStartTrialClick: (planSlug: String) -> Unit = {}
 ) {
     var selectedPlanIndex by remember { mutableIntStateOf(0) }
     val primary = MaterialTheme.colorScheme.primary
@@ -238,14 +243,24 @@ fun UpgradeProScreen(
                         .background(
                             Brush.horizontalGradient(listOf(primary, primary.copy(alpha = 0.7f)))
                         )
-                        .clickable(onClick = onStartTrialClick),
+                        .clickable(enabled = !isSaving) {
+                            onStartTrialClick(Plans[selectedPlanIndex].slug)
+                        },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = "Start 7-day free trial",
-                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.W500),
-                        color = Color.White
-                    )
+                    if (isSaving) {
+                        CircularProgressIndicator(
+                            color = Color.White,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    } else {
+                        Text(
+                            text = "Start 7-day free trial",
+                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.W500),
+                            color = Color.White
+                        )
+                    }
                 }
 
                 Text(

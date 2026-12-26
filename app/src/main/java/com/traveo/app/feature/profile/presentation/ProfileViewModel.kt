@@ -323,4 +323,84 @@ class ProfileViewModel @Inject constructor(
     fun clearError() {
         _uiState.update { it.copy(errorMessage = null) }
     }
+
+    fun loadSubscription(forceRefresh: Boolean = false) {
+        val current = _uiState.value
+        if (current.isSubscriptionLoading) return
+        if (!forceRefresh && current.subscription != null) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubscriptionLoading = true, errorMessage = null) }
+            when (val result = profileRepository.getSubscription()) {
+                is AppResult.Success -> {
+                    _uiState.update {
+                        it.copy(subscription = result.data, isSubscriptionLoading = false)
+                    }
+                }
+                is AppResult.Error -> {
+                    _uiState.update {
+                        it.copy(isSubscriptionLoading = false, errorMessage = result.message)
+                    }
+                }
+            }
+        }
+    }
+
+    fun subscribeToPlan(plan: String) {
+        if (_uiState.value.isSaving) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, errorMessage = null) }
+            when (val result = profileRepository.subscribeToPlan(plan)) {
+                is AppResult.Success -> {
+                    _uiState.update {
+                        it.copy(subscription = result.data, isSaving = false)
+                    }
+                    _events.send(ProfileUiEvent.ShowMessage("Traveo Pro trial activated!"))
+                    _events.send(ProfileUiEvent.SubscriptionUpdated)
+                }
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(isSaving = false, errorMessage = result.message) }
+                    _events.send(ProfileUiEvent.ShowMessage(result.message))
+                }
+            }
+        }
+    }
+
+    fun cancelSubscription() {
+        if (_uiState.value.isSaving) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, errorMessage = null) }
+            when (val result = profileRepository.cancelSubscription()) {
+                is AppResult.Success -> {
+                    _uiState.update {
+                        it.copy(subscription = result.data, isSaving = false)
+                    }
+                    _events.send(ProfileUiEvent.ShowMessage("Subscription canceled"))
+                }
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(isSaving = false, errorMessage = result.message) }
+                    _events.send(ProfileUiEvent.ShowMessage(result.message))
+                }
+            }
+        }
+    }
+
+    fun redeemPromo(code: String) {
+        if (_uiState.value.isSaving || code.isBlank()) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, errorMessage = null) }
+            when (val result = profileRepository.redeemPromo(code)) {
+                is AppResult.Success -> {
+                    _uiState.update {
+                        it.copy(subscription = result.data.subscription, isSaving = false)
+                    }
+                    _events.send(ProfileUiEvent.ShowMessage(result.data.message))
+                }
+                is AppResult.Error -> {
+                    _uiState.update { it.copy(isSaving = false, errorMessage = result.message) }
+                    _events.send(ProfileUiEvent.ShowMessage(result.message))
+                }
+            }
+        }
+    }
 }

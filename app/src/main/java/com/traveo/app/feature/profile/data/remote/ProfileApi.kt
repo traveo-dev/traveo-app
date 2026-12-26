@@ -5,6 +5,10 @@ import com.traveo.app.feature.profile.data.remote.dto.LinkGoogleRequest
 import com.traveo.app.feature.profile.data.remote.dto.LoginActivityResponse
 import com.traveo.app.feature.profile.data.remote.dto.ProfileDto
 import com.traveo.app.feature.profile.data.remote.dto.ProvidersResponse
+import com.traveo.app.feature.profile.data.remote.dto.RedeemPromoRequestDto
+import com.traveo.app.feature.profile.data.remote.dto.RedeemPromoResponseDto
+import com.traveo.app.feature.profile.data.remote.dto.SubscribePlanRequestDto
+import com.traveo.app.feature.profile.data.remote.dto.SubscriptionResponseDto
 import com.traveo.app.feature.profile.data.remote.dto.TrustedDevicesResponse
 import com.traveo.app.feature.profile.data.remote.dto.UpdateProfileRequest
 import com.traveo.app.feature.profile.data.remote.dto.UpdateSettingsRequest
@@ -62,4 +66,16 @@ interface ProfileApi {
 
     @DELETE("profile")
     suspend fun deleteAccount(): MessageResponse
+
+    @GET("profile/subscription")
+    suspend fun getSubscription(): SubscriptionResponseDto
+
+    @POST("profile/subscription/subscribe")
+    suspend fun subscribeToPlan(@Body request: SubscribePlanRequestDto): SubscriptionResponseDto
+
+    @POST("profile/subscription/cancel")
+    suspend fun cancelSubscription(): SubscriptionResponseDto
+
+    @POST("profile/subscription/promo")
+    suspend fun redeemPromo(@Body request: RedeemPromoRequestDto): RedeemPromoResponseDto
 }

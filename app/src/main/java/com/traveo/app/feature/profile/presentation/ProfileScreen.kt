@@ -43,6 +43,7 @@ import com.traveo.app.core.designsystem.shimmer.ShimmerDefaults
 import com.traveo.app.core.designsystem.shimmer.TraveoRefreshBox
 import com.traveo.app.core.designsystem.shimmer.shimmer
 import com.traveo.app.core.designsystem.theme.TraveoTheme
+import com.traveo.app.feature.profile.domain.model.SubscriptionSummary
 import com.traveo.app.feature.profile.domain.model.UserProfile
 
 private data class SettingsItem(
@@ -70,6 +71,7 @@ private val SupportItems = listOf(
 @Composable
 fun ProfileScreen(
     profile: UserProfile? = null,
+    subscription: SubscriptionSummary? = null,
     isLoading: Boolean? = null,
     errorMessage: String? = null,
     onRefresh: (() -> Unit)? = null,
@@ -184,12 +186,17 @@ fun ProfileScreen(
 
                 Spacer(modifier = Modifier.height(20.dp))
 
-                // Upgrade to Pro banner
+                // Pro banner
+                val isProActive = subscription?.isProActive == true
+                val isProCanceled = subscription?.isProPlan == true && subscription.status == "canceled"
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(24.dp))
                         .background(MaterialTheme.colorScheme.primary)
+                        .clickable {
+                            if (isProActive) onSettingClick("Plan & Subscription") else onUpgradeClick()
+                        }
                         .padding(start = 26.dp, end = 34.dp, top = 16.dp, bottom = 16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -204,13 +211,21 @@ fun ProfileScreen(
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Upgrade to Pro",
+                            text = when {
+                                isProActive -> if (subscription?.plan == "pro_yearly") "Traveo Pro Yearly" else "Traveo Pro Monthly"
+                                isProCanceled -> "Traveo Pro · Canceled"
+                                else -> "Upgrade to Pro"
+                            },
                             style = MaterialTheme.typography.bodyLarge,
                             color = Color.White
                         )
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
-                            text = "Get discounts of up to 20% per month on every trip now.",
+                            text = when {
+                                isProActive -> "Active · Enjoying member fares & priority support."
+                                isProCanceled -> "Renew your Pro membership to keep 20% off."
+                                else -> "Get discounts of up to 20% per month on every trip now."
+                            },
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 fontSize = 12.sp,
                                 lineHeight = 16.sp
@@ -226,12 +241,18 @@ fun ProfileScreen(
                             .clip(RoundedCornerShape(50))
                             .background(Color.White.copy(alpha = 0.24f))
                             .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(50))
-                            .clickable(onClick = onUpgradeClick)
+                            .clickable {
+                                if (isProActive) onSettingClick("Plan & Subscription") else onUpgradeClick()
+                            }
                             .padding(horizontal = 18.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Upgrade",
+                            text = when {
+                                isProActive -> "Manage"
+                                isProCanceled -> "Renew"
+                                else -> "Upgrade"
+                            },
                             style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
                             color = Color.White,
                             maxLines = 1

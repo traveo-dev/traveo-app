@@ -73,8 +73,11 @@ fun ProfileRouteContent(
         }
         TraveoDestination.UpgradePro -> {
             UpgradeProScreen(
+                isSaving = profileUiState.isSaving,
                 onBackClick = onPopBack,
-                onStartTrialClick = onPopBack
+                onStartTrialClick = { planSlug ->
+                    profileViewModel.subscribeToPlan(planSlug)
+                }
             )
         }
         TraveoDestination.SettingsSecurity -> {
@@ -141,9 +144,18 @@ fun ProfileRouteContent(
             )
         }
         TraveoDestination.PlanSubscription -> {
+            LaunchedEffect(Unit) {
+                profileViewModel.loadSubscription(forceRefresh = true)
+            }
             PlanSubscriptionScreen(
+                subscription = profileUiState.subscription,
+                isLoading = profileUiState.isSubscriptionLoading,
+                isSaving = profileUiState.isSaving,
+                onRefresh = { profileViewModel.loadSubscription(forceRefresh = true) },
                 onBackClick = onPopBack,
                 onUpgradeClick = { navigator.navigateTo(TraveoDestination.UpgradePro) },
+                onCancelSubscription = { profileViewModel.cancelSubscription() },
+                onRedeemPromo = { code -> profileViewModel.redeemPromo(code) },
                 onBillingClick = { item ->
                     if (item == "Payment method") navigator.navigateTo(TraveoDestination.PaymentMethods)
                 }

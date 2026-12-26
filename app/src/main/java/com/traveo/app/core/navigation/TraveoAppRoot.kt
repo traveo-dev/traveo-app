@@ -83,6 +83,7 @@ fun TraveoAppRoot(
     fun syncSessionData() {
         notificationsViewModel.syncFcmToken()
         notificationsViewModel.loadNotifications()
+        profileViewModel.loadSubscription()
         homeViewModel.loadHome()
         tripsViewModel.loadTrips()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -149,6 +150,7 @@ fun TraveoAppRoot(
         profileViewModel.events.collect { event ->
             when (event) {
                 ProfileUiEvent.ProfileSaved -> popBack()
+                ProfileUiEvent.SubscriptionUpdated -> popBack()
                 ProfileUiEvent.AccountDeleted -> {
                     mainSelectedTab = 0
                     notificationsViewModel.clearSessionState()
@@ -286,6 +288,7 @@ fun TraveoAppRoot(
                         onTripsRefresh = { tripsViewModel.loadTrips(forceRefresh = true) },
                         onTripFilterSelected = { index -> tripsViewModel.selectFilter(index) },
                         userProfile = profileUiState.profile,
+                        userSubscription = profileUiState.subscription,
                         isProfileLoading = profileUiState.isLoading,
                         profileErrorMessage = profileUiState.errorMessage,
                         unreadNotificationCount = notificationsUiState.unreadCount,

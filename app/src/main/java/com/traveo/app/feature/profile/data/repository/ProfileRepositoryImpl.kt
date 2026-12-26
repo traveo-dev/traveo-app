@@ -10,11 +10,15 @@ import com.traveo.app.core.datastore.SessionManager
 import com.traveo.app.core.network.safeApiCall
 import com.traveo.app.feature.profile.data.remote.ProfileApi
 import com.traveo.app.feature.profile.data.remote.dto.LinkGoogleRequest
+import com.traveo.app.feature.profile.data.remote.dto.RedeemPromoRequestDto
+import com.traveo.app.feature.profile.data.remote.dto.SubscribePlanRequestDto
 import com.traveo.app.feature.profile.data.remote.dto.UpdateProfileRequest
 import com.traveo.app.feature.profile.data.remote.dto.UpdateSettingsRequest
 import com.traveo.app.feature.profile.data.remote.dto.toDomain
 import com.traveo.app.feature.profile.domain.model.LinkedProvider
 import com.traveo.app.feature.profile.domain.model.LoginActivityItem
+import com.traveo.app.feature.profile.domain.model.PromoRedeemResult
+import com.traveo.app.feature.profile.domain.model.SubscriptionSummary
 import com.traveo.app.feature.profile.domain.model.TrustedDevice
 import com.traveo.app.feature.profile.domain.model.UserProfile
 import com.traveo.app.feature.profile.domain.model.UserSettings
@@ -171,6 +175,34 @@ class ProfileRepositoryImpl @Inject constructor(
             sessionManager.clearSession()
         }
     }
+
+    override suspend fun getSubscription(): AppResult<SubscriptionSummary> =
+        withContext(ioDispatcher) {
+            safeApiCall(json) {
+                profileApi.getSubscription().toDomain()
+            }
+        }
+
+    override suspend fun subscribeToPlan(plan: String): AppResult<SubscriptionSummary> =
+        withContext(ioDispatcher) {
+            safeApiCall(json) {
+                profileApi.subscribeToPlan(SubscribePlanRequestDto(plan)).toDomain()
+            }
+        }
+
+    override suspend fun cancelSubscription(): AppResult<SubscriptionSummary> =
+        withContext(ioDispatcher) {
+            safeApiCall(json) {
+                profileApi.cancelSubscription().toDomain()
+            }
+        }
+
+    override suspend fun redeemPromo(code: String): AppResult<PromoRedeemResult> =
+        withContext(ioDispatcher) {
+            safeApiCall(json) {
+                profileApi.redeemPromo(RedeemPromoRequestDto(code)).toDomain()
+            }
+        }
 
     private suspend fun syncSessionDisplay(profile: UserProfile) {
         val current = sessionManager.sessionFlow.first() ?: return

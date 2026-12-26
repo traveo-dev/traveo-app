@@ -20,6 +20,7 @@ import com.traveo.app.core.designsystem.theme.TraveoTheme
 import com.traveo.app.feature.finance.presentation.FinanceScreen
 import com.traveo.app.feature.home.presentation.HomeScreen
 import com.traveo.app.feature.home.presentation.HomeUiState
+import com.traveo.app.feature.profile.domain.model.SubscriptionSummary
 import com.traveo.app.feature.profile.domain.model.UserProfile
 import com.traveo.app.feature.profile.presentation.ProfileScreen
 import com.traveo.app.feature.trips.presentation.MyTripsScreen
@@ -53,6 +54,7 @@ fun MainScreen(
     onTripsRefresh: (() -> Unit)? = null,
     onTripFilterSelected: (Int) -> Unit = {},
     userProfile: UserProfile? = null,
+    userSubscription: SubscriptionSummary? = null,
     isProfileLoading: Boolean? = null,
     profileErrorMessage: String? = null,
     unreadNotificationCount: Int = 0,
@@ -95,6 +97,7 @@ fun MainScreen(
                 )
                 3 -> ProfileScreen(
                     profile = userProfile,
+                    subscription = userSubscription,
                     isLoading = isProfileLoading,
                     errorMessage = profileErrorMessage,
                     onRefresh = onProfileRefresh,
